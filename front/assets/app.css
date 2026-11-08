@@ -260,3 +260,50 @@ dialog.modal[open]::backdrop { animation: fundido .3s ease both; }
   .page-index th { padding: 14px 18px; }
   .page-index td { padding: 16px 18px; }
 }
+
+/* ---------- Avatares: cinco niveles en escalera ascendente --------------------
+   Cada nivel sube un peldaño y su avatar crece; la barra de cinco segmentos y el
+   metal del medallón (bronce → plata → oro → rubí → platino) indican el rango. */
+.niveles { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: 18px; margin: 34px 0 0; padding: 0; list-style: none; }
+/* Línea que asciende detrás de los peldaños */
+.niveles::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: 40%; height: 2px; background: linear-gradient(90deg, #b8733355, #9aa5b166, #d6a21f77, #e5463e88, #4fb8aeaa); transform: rotate(-7deg); transform-origin: left; pointer-events: none; }
+.nivel { --paso: 0; --tier: #b87333; position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 20px 24px; margin-bottom: calc(var(--paso) * 34px); border-radius: var(--r-lg); border-top: 3px solid var(--tier); transition: transform .35s var(--ease), box-shadow .35s; }
+.nivel-1 { --paso: 0; --tier: #b87333; --tam: 128px; }
+.nivel-2 { --paso: 1; --tier: #9aa5b1; --tam: 140px; }
+.nivel-3 { --paso: 2; --tier: #d6a21f; --tam: 152px; }
+.nivel-4 { --paso: 3; --tier: #e5463e; --tam: 166px; }
+.nivel-5 { --paso: 4; --tier: #4fb8ae; --tam: 182px; box-shadow: var(--glass-light), var(--shadow), 0 0 0 1px #4fb8ae55, 0 18px 60px #4fb8ae26; }
+.nivel img { width: var(--tam); height: auto; margin-bottom: 14px; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .3)); transition: transform .35s var(--ease); }
+.nivel-num { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--tier); font-weight: 600; }
+.nivel h3 { margin: 6px 0 8px; font-size: 21px; line-height: 1.2; letter-spacing: -.03em; }
+.nivel > p:not(.nivel-num) { font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.nivel-barra { display: flex; gap: 4px; width: 100%; max-width: 150px; margin-top: 18px; }
+.nivel-barra i { flex: 1; height: 5px; border-radius: 3px; background: var(--line-light); }
+.nivel-1 .nivel-barra i:nth-child(-n+1), .nivel-2 .nivel-barra i:nth-child(-n+2), .nivel-3 .nivel-barra i:nth-child(-n+3),
+.nivel-4 .nivel-barra i:nth-child(-n+4), .nivel-5 .nivel-barra i { background: var(--tier); }
+@media (hover: hover) {
+  .nivel:hover { transform: translateY(-6px); }
+  .nivel:hover img { transform: scale(1.05); }
+}
+/* En claro el bronce y la plata se oscurecen para que el texto del nivel se lea */
+:root[data-theme="light"] .nivel-1 { --tier: #8a5426; }
+:root[data-theme="light"] .nivel-2 { --tier: #5c6773; }
+:root[data-theme="light"] .nivel-3 { --tier: #8a6610; }
+:root[data-theme="light"] .nivel-4 { --tier: #b8302a; }
+:root[data-theme="light"] .nivel-5 { --tier: #1f6f69; }
+:root[data-theme="light"] .nivel img { filter: drop-shadow(0 10px 18px rgba(110, 50, 45, .18)); }
+
+/* Tableta y teléfono: lista vertical, avatar a la izquierda, del nivel 1 al 5 */
+@media (max-width: 1250px) {
+  .niveles { grid-template-columns: 1fr; gap: 14px; }
+  .niveles::before { display: none; }
+  .nivel { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 22px; align-items: start; text-align: left; margin-bottom: 0; margin-left: calc(var(--paso) * 3%); padding: 18px 22px; border-top: 0; border-left: 3px solid var(--tier); }
+  .nivel img { grid-row: 1 / -1; width: calc(var(--tam) * .72); margin: 0; }
+  .nivel h3 { margin: 4px 0 6px; }
+  .nivel-barra { margin-top: 12px; }
+}
+@media (max-width: 700px) {
+  .nivel { margin-left: 0; column-gap: 14px; padding: 16px; }
+  .nivel img { width: 92px; }
+  .nivel h3 { font-size: 18px; }
+}

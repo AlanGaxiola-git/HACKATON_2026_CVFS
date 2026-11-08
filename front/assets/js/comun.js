@@ -18,6 +18,7 @@ const ACCESO = {
   'alertas.html': ['profesor', 'administrador', 'laboratorio'],
   'accesos.html': ['administrador'],
   'roles.html': ['profesor', 'administrador', 'laboratorio'],
+  'avatares.html': ['profesor', 'administrador', 'laboratorio'],
 };
 const pagina = location.pathname.split('/').pop() || 'index.html';
 if (ACCESO[pagina] && !ACCESO[pagina].includes(sesion.rol)) location.replace('index.html');
