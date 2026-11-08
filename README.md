@@ -3,7 +3,7 @@
 Página web para gestionar el uso de laboratorios, materiales y equipos.
 Equipo de desarrollo para Hackatón 2026 LincesCode.
 
-**Versión actual: 2.1.0** · historial de cambios en [CHANGELOG.md](CHANGELOG.md).
+**Versión actual: 2.2.0** · historial de cambios en [CHANGELOG.md](CHANGELOG.md).
 
 ## Estado: Nivel 1 (control de inventario)
 
@@ -134,7 +134,7 @@ Todas las funciones nuevas exigen **sesión con contraseña** (`Authorization: B
 
 ### Cuentas
 - **Personal** (profesor, laboratorio, administrador): `npm run usuario:crear -- <usuario> <rol> "<Nombre>" <contraseña>` o `POST /api/escolar/usuarios` (admin).
-- **Alumnos**: los da de alta su profesor (o el admin) con `POST /api/escolar/alumnos`. Su usuario es la matrícula; si no se da contraseña, se genera una temporal que se muestra una sola vez. Cada quien la cambia con `POST /api/auth/password`.
+- **Alumnos**: los da de alta coordinación, uno por uno o con un Excel (`POST /api/escolar/alumnos/importar`, con la plantilla de `/api/escolar/alumnos/plantilla`). Su usuario es la matrícula; si no se da contraseña, se genera una temporal que se muestra una sola vez. Cada quien la cambia con `POST /api/auth/password`.
 - El admin asigna a cada profesor sus **clases** (grupo + materia). De ahí salen los desplegables de la solicitud, y solo puede administrar alumnos y equipos de esos grupos.
 
 ### Reglas
@@ -164,7 +164,9 @@ Todas las funciones nuevas exigen **sesión con contraseña** (`Authorization: B
 | GET | `/api/escolar/clases` | Prof, Lab, Admin | El profesor ve solo las suyas |
 | GET/POST/PATCH | `/api/escolar/usuarios[/:id]` | Admin | Cuentas del personal; `PATCH { activo }` |
 | GET | `/api/escolar/grupos/:id/alumnos` | Prof, Lab, Admin | Alumnos con puntos y equipo |
-| POST/PATCH | `/api/escolar/alumnos[/:id]` | Prof, Admin | Alta (`matricula, nombre, grupo_id, password?`) y cambio de nombre o grupo |
+| POST/PATCH | `/api/escolar/alumnos[/:id]` | Admin | Alta (`matricula, nombre, grupo_id, password?`) y cambio de nombre o grupo |
+| GET | `/api/escolar/alumnos/plantilla` | Admin | Plantilla de Excel para la carga de alumnos |
+| POST | `/api/escolar/alumnos/importar` | Admin | Sube el Excel (`multipart`, campo `archivo`) y crea las cuentas; responde `{ total, creados, errores }` |
 | GET/POST | `/api/escolar/equipos-trabajo?grupo_id=` | Prof, Admin (Lab consulta) | Equipos con sus integrantes |
 | PUT/DELETE | `/api/escolar/equipos-trabajo/:id` | Prof, Admin | Renombrar o borrar |
 | POST/DELETE | `/api/escolar/equipos-trabajo/:id/alumnos[/:alumnoId]` | Prof, Admin | Añadir o quitar un alumno |
@@ -191,6 +193,8 @@ Todas las funciones nuevas exigen **sesión con contraseña** (`Authorization: B
 | GET | `/api/conducta/:usuarioId` | Lab, Admin | Contador de cualquier profesor o alumno |
 | GET | `/api/semestres/actual` · `/api/semestres` | Lab, Admin | Semestre en curso con `segundos_restantes` |
 | POST | `/api/semestres/iniciar` | Lab, Admin | `{ fin: YYYY-MM-DD, nombre? }` |
+| POST | `/api/semestres/:id/finalizar` | Lab, Admin | Termina hoy: inventario final y aviso de mantenimiento |
+| POST | `/api/semestres/:id/cancelar` | Lab, Admin | Detiene la cuenta regresiva sin inventario final (queda como cancelado) |
 | GET | `/api/reportes/batas?mes=YYYY-MM \| semestre_id=` | Admin | Batas rentadas por mes |
 | GET | `/api/reportes/inventario` | Admin | Inventario actual |
 | GET | `/api/reportes/movimientos?tipo=ENTRADA\|SALIDA&semestre_id=` | Admin | Entradas o salidas del semestre |

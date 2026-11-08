@@ -16,8 +16,8 @@ const nombreMes = (ym) => `${MESES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)
 async function obtenerSemestre(id) {
   const [[s]] = await db.query('SELECT id, nombre, inicio, fin, estado, finalizado FROM semestres WHERE id = ?', [idParam(id, 'semestre_id')]);
   if (!s) throw new HttpError(404, 'El semestre no existe');
-  // Mientras sigue activo, el periodo llega hasta hoy
-  const hasta = s.estado === 'ACTIVO' ? fechaHoraLocal() : s.fin;
+  // Mientras sigue activo, el periodo llega hasta hoy; si se canceló, hasta el día en que se canceló
+  const hasta = s.estado === 'ACTIVO' ? fechaHoraLocal() : s.estado === 'CANCELADO' ? s.finalizado : s.fin;
   return { ...s, desde: s.inicio, hasta };
 }
 

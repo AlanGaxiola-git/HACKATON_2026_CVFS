@@ -23,7 +23,7 @@ git checkout v1.0.0
 2. Cambia `"version"` en `back/package.json` (la API la muestra en `/api/health`).
 3. Haz commit, crea la etiqueta y súbela:
    ```bash
-   git tag -a v2.2.0 -m "v2.2.0: descripción corta"
+   git tag -a v2.3.0 -m "v2.3.0: descripción corta"
    git push origin main --tags
    ```
 
@@ -34,6 +34,47 @@ Las ramas de trabajo (como `frontend/tema-claro`) se fusionan en `main`. Solo se
 ## [Sin publicar]
 
 Aún no hay cambios.
+
+## [2.2.0] · 2026-11-08 · Pantallas del Nivel 2 por rol, carga de alumnos desde Excel y semestre
+
+### Agregado
+- **Pantallas del Nivel 2 para cada rol**, conectadas al backend:
+  - **Profesor:**
+    - Solicitar laboratorio: horarios libres, materiales por equipo y ventana del reglamento con casilla de aceptación.
+    - Mis prácticas, con cancelar y subir fotos.
+    - Mis grupos y equipos: alta de alumnos; crear, renombrar y borrar equipos; añadir y quitar integrantes.
+    - Calendario.
+  - **Coordinación:**
+    - Autorizar solicitudes (paso 1), vales, batas, grupos y equipos.
+    - Resúmenes y mantenimiento, con reportes que se ven en pantalla o se imprimen como PDF.
+    - **Usuarios y catálogos:** cuentas del personal, grupos, materias y clases.
+  - **Laboratorio:**
+    - Confirmar solicitudes (paso 2), bitácora con incidente y fotos.
+    - Vales de material: entregar, rechazar y recibir la devolución.
+    - Renta de batas: aceptar, rechazar y recibir.
+    - Semestre con cuenta regresiva.
+  - **Alumno:** prácticas de su grupo con el vale de material de su equipo, renta de bata, mi equipo y buena conducta.
+  - **Todos:** manuales, avisos (la campana) y "Roles y alcance".
+- Tarjeta **Alumno** en el inicio de sesión.
+- **Carga de alumnos desde Excel** (coordinación):
+  - Se descarga una plantilla `.xlsx` con la lista de grupos e instrucciones, y se sube llena.
+  - Se crean las cuentas fila por fila. Si el equipo indicado no existe, se crea.
+  - Se informa qué filas fallaron y por qué.
+  - Las contraseñas temporales se pueden descargar en un CSV.
+- Coordinación crea cuentas de **alumno** (matrícula y grupo) desde "Nueva cuenta".
+- Tarjetas de la Vista general: al pasar el mouse, su figura **se dibuja trazo por trazo y crece** hasta cubrir buena parte de la tarjeta, flotando detrás del texto. Si el sistema tiene activada la opción de reducir movimiento, solo aparece con un fundido.
+- `docs/alumnos-prueba.xlsx`: ejemplo de la plantilla llena (12 alumnos en 2 grupos) usado en las pruebas.
+- Botones **Finalizar ahora** y **Cancelar semestre** en Resúmenes y mantenimiento.
+  - Finalizar: guarda el inventario final y avisa mantenimiento.
+  - Cancelar: detiene la cuenta regresiva sin inventario final y queda como «Cancelado» en el historial.
+
+### Cambiado
+- **El profesor ya no registra alumnos**: solo coordinación da de alta y edita alumnos. El profesor los consulta y arma los equipos.
+- Nueva dependencia `exceljs` en el backend, con `uuid` forzado a la versión corregida, y nuevo estado `CANCELADO` en `semestres`. Hay que volver a ejecutar `docs/nivel2.sql` y `npm install`.
+- El menú lateral se arma según el rol: **cada quien solo ve sus módulos**, y si abre la dirección de uno que no le toca, regresa a su inicio.
+- Coordinación también puede dar de alta artículos y registrar entradas y salidas.
+- La campana muestra los avisos personales; las alertas de inventario quedan en "Alertas" (laboratorio y coordinación).
+- Se quitó la vista previa `accesos.html`, que ahora es "Usuarios y catálogos".
 
 ## [2.1.0] · 2026-11-08 · Login con contraseña y avatares del profesor
 Commit `ca6b232`.

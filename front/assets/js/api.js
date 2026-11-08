@@ -102,7 +102,14 @@ const ETIQUETAS = {
   DEVOLUCION_PRESTAMO: 'Devolución de préstamo', REGRESO_MANTENIMIENTO: 'Regreso de mantenimiento',
   PRESTAMO: 'Préstamo', MANTENIMIENTO: 'Mantenimiento', BAJA: 'Baja',
   BUENA: 'Buena', CON_DETALLES: 'Con detalles', DANADO: 'Dañado',
-  profesor: 'Profesor', administrador: 'Coordinación', laboratorio: 'Laboratorio',
+  profesor: 'Profesor', administrador: 'Coordinación', laboratorio: 'Laboratorio', alumno: 'Alumno',
+  // Nivel 2
+  PENDIENTE_ADMIN: 'Espera coordinación', RECHAZADA_ADMIN: 'Rechazada por coordinación',
+  PENDIENTE_LAB: 'Espera laboratorio', RECHAZADA_LAB: 'Rechazada por laboratorio',
+  APROBADA: 'Aprobada', CANCELADA: 'Cancelada', REALIZADA: 'Realizada',
+  SOLICITADA: 'Solicitada', RECHAZADA: 'Rechazada', EN_RENTA: 'En renta', CONCLUIDA: 'Concluida',
+  SOLICITADO: 'Solicitado', RECHAZADO: 'Rechazado', PENDIENTE_DEVOLUCION: 'Pendiente de devolución', DEVUELTO: 'Devuelto',
+  MATUTINO: 'Matutino', VESPERTINO: 'Vespertino', ACTIVO: 'En curso', FINALIZADO: 'Finalizado', CANCELADO: 'Cancelado',
 };
 const et = (k) => ETIQUETAS[k] || k;
 
@@ -111,6 +118,9 @@ const COLOR_ESTADO = {
   DISPONIBLE: 'mint', OPERATIVO: 'mint',
   STOCK_BAJO: 'orange', POR_CADUCAR: 'orange', AGOTADO: 'orange', CADUCADO: 'orange', FUERA_DE_SERVICIO: 'orange',
   EN_MANTENIMIENTO: 'violet',
+  APROBADA: 'mint', REALIZADA: 'mint', EN_RENTA: 'violet', CONCLUIDA: 'mint', DEVUELTO: 'mint', ACTIVO: 'mint',
+  PENDIENTE_ADMIN: 'violet', PENDIENTE_LAB: 'violet', SOLICITADA: 'violet', SOLICITADO: 'violet', PENDIENTE_DEVOLUCION: 'orange',
+  RECHAZADA_ADMIN: 'orange', RECHAZADA_LAB: 'orange', RECHAZADA: 'orange', RECHAZADO: 'orange', CANCELADA: 'orange', CANCELADO: 'orange', FINALIZADO: 'violet',
 };
 const badgeEstado = (e) => `<span class="badge ${COLOR_ESTADO[e] || 'mint'}">${esc(et(e))}</span>`;
 
@@ -162,6 +172,70 @@ function comoArticulo(item, clase) {
     avisos: item.avisos, raw: item,
   };
 }
+
+// ---------- Diálogos y formularios (Nivel 2) ----------
+function cerrarDialogo(dlg) {
+  if (dlg.open) dlg.close();
+  dlg.remove();
+}
+
+function abrirDialogo(html, clase = '') {
+  const dlg = document.createElement('dialog');
+  dlg.className = `panel modal ${clase}`;
+  dlg.innerHTML = html;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => cerrarDialogo(dlg)));
+  dlg.showModal();
+  return dlg;
+}
+
+// Pide confirmación con un texto opcional (comentario o motivo)
+function preguntar({ titulo, texto = '', boton = 'Confirmar', peligro = false, campo = null }) {
+  return new Promise((resolver) => {
+    const dlg = abrirDialogo(`<form method="dialog" novalidate>
+      <h2>${esc(titulo)}</h2>${texto ? `<p class="muted">${esc(texto)}</p>` : ''}
+      ${campo ? `<div class="form-grid"><label class="ancho">${esc(campo)}<textarea name="valor" rows="3" maxlength="255"></textarea></label></div>` : ''}
+      <div class="modal-acciones"><span class="espacio"></span><button class="button" type="button" data-cerrar>Cancelar</button>
+      <button class="button ${peligro ? 'peligro' : 'primary'}" type="submit">${esc(boton)}</button></div></form>`, 'modal-chico');
+    let respondio = false;
+    dlg.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      respondio = true;
+      const valor = dlg.querySelector('[name=valor]')?.value.trim() || '';
+      cerrarDialogo(dlg);
+      resolver({ ok: true, valor });
+    });
+    dlg.addEventListener('close', () => { if (!respondio) resolver({ ok: false }); });
+  });
+}
+
+// Sube un archivo (multipart) con la sesión
+async function apiArchivo(ruta, datos) {
+  const s = Sesion.obtener() || {};
+  const resp = await fetch('/api' + ruta, { method: 'POST', headers: s.token ? { Authorization: `Bearer ${s.token}` } : {}, body: datos });
+  let json = {};
+  try { json = await resp.json(); } catch (_) {}
+  if (!resp.ok) throw new Error(json.error || `Error ${resp.status}`);
+  return json.data;
+}
+
+// Abre en otra pestaña una página que requiere sesión (reportes imprimibles)
+async function abrirConSesion(ruta) {
+  const ventana = window.open('', '_blank');
+  const s = Sesion.obtener() || {};
+  const resp = await fetch('/api' + ruta, { headers: { Authorization: `Bearer ${s.token}` } });
+  if (!resp.ok) {
+    ventana?.close();
+    let json = {}; try { json = await resp.json(); } catch (_) {}
+    throw new Error(json.error || `Error ${resp.status}`);
+  }
+  const url = URL.createObjectURL(new Blob([await resp.text()], { type: 'text/html' }));
+  if (ventana) ventana.location.href = url; else location.href = url;
+}
+
+const vacio = (texto) => `<p class="vacio muted">${esc(texto)}</p>`;
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 async function cargarArticulos() {
   const [mats, eqs] = await Promise.all([api('/inventario/materiales'), api('/inventario/equipos')]);

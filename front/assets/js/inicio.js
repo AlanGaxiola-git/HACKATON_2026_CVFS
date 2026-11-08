@@ -25,24 +25,30 @@ function filaAlerta(a) {
     const noOperativos = r.equipos.en_mantenimiento + r.equipos.fuera_de_servicio;
     const barras = () => Array.from({ length: 10 }, (_, i) => `<i style="--b:${i}"></i>`).join('');
     const cuenta = (n) => `<b class="cuenta" data-cuenta="${n}" data-ancho="2">00</b>`;
+    // Figura grande (decorativa) que se dibuja y crece al pasar el mouse
+    const figura = (icono) => `<span class="stat-figura" aria-hidden="true">${icono}</span>`;
     document.getElementById('stats').innerHTML = `
-      <article class="stat"><div><span>Materiales registrados</span>${ICONOS.matraz}</div>
+      <article class="stat">${figura(ICONOS.matraz)}<div><span>Materiales registrados</span>${ICONOS.matraz}</div>
         <strong>${cuenta(r.materiales.total)}<span>materiales</span></strong>
         <p><span class="mint-text">${r.materiales.reactivos} reactivos</span> · ${r.materiales.consumibles} consumibles</p>
         <div class="mini-bars" aria-hidden="true">${barras()}</div></article>
-      <article class="stat"><div><span>Equipos</span>${ICONOS.caja}</div>
+      <article class="stat">${figura(ICONOS.caja)}<div><span>Equipos</span>${ICONOS.caja}</div>
         <strong>${cuenta(r.equipos.total)}<span>tipos de equipo</span></strong>
         <p><span class="violet-text">${r.equipos.unidades} piezas</span> en almacén</p>
         <a class="stat-link" href="inventario.html">Ver equipos <span>↗</span></a></article>
-      <article class="stat"><div><span>Movimientos hoy</span>${ICONOS.qr}</div>
+      <article class="stat">${figura(ICONOS.qr)}<div><span>Movimientos hoy</span>${ICONOS.qr}</div>
         <strong>${cuenta(r.movimientos_hoy)}<span>registros</span></strong>
         <p>Entradas y salidas del día</p>
         ${esLab ? '<a class="stat-link" href="movimientos.html">Registrar movimiento <span>↗</span></a>' : ''}</article>
-      <article class="stat"><div><span>Alertas activas</span>${ICONOS.alerta}</div>
+      <article class="stat">${figura(ICONOS.alerta)}<div><span>Alertas activas</span>${ICONOS.alerta}</div>
         <strong>${cuenta(alertas.length)}<span>requieren atención</span></strong>
         <p><span class="orange-text">${r.materiales.stock_bajo} de stock</span> · ${r.materiales.caducados} caducados · ${noOperativos} equipo(s)</p>
         <a class="stat-link" href="alertas.html">Ver prioridades <span>↗</span></a></article>`;
     const $stats = document.getElementById('stats');
+    // La figura va al final de la tarjeta (el diseño usa el primer hijo como encabezado)
+    // y cada trazo mide 100 para poder animar su "dibujo" con stroke-dashoffset
+    $stats.querySelectorAll('.stat').forEach((card) => card.append(card.querySelector('.stat-figura')));
+    $stats.querySelectorAll('.stat-figura svg *').forEach((el) => el.setAttribute('pathLength', '100'));
     animarHijos($stats);
     animarConteos($stats);
 

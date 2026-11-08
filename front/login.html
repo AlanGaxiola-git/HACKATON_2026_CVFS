@@ -26,9 +26,11 @@
         <label class="rol"><input type="radio" name="rol" value="laboratorio" checked>
           <span class="rol-box"><strong>Laboratorio</strong><small>Inventario, entradas y salidas con QR</small></span></label>
         <label class="rol"><input type="radio" name="rol" value="profesor">
-          <span class="rol-box"><strong>Profesor</strong><small>Consulta inventario y disponibilidad</small></span></label>
+          <span class="rol-box"><strong>Profesor</strong><small>Solicita el laboratorio, grupos y equipos</small></span></label>
         <label class="rol"><input type="radio" name="rol" value="administrador">
-          <span class="rol-box"><strong>Coordinación</strong><small>Autoriza el uso de laboratorios</small></span></label>
+          <span class="rol-box"><strong>Coordinación</strong><small>Autoriza prácticas, reportes y usuarios</small></span></label>
+        <label class="rol"><input type="radio" name="rol" value="alumno">
+          <span class="rol-box"><strong>Alumno</strong><small>Batas, material de tu equipo y prácticas</small></span></label>
       </fieldset>
 
       <label class="campo">Usuario<input id="usuario" name="usuario" type="text" maxlength="40" autocomplete="username" autocapitalize="none"></label>
@@ -43,7 +45,7 @@
   <script>
     document.body.appendChild(Tema.boton("tema-flotante"));
     const previa = Sesion.obtener();
-    if (previa && previa.token) location.replace('index.html');
+    if (previa && previa.token) location.replace(previa.rol === 'alumno' ? 'practicas.html' : 'index.html');
 
     const $form = document.getElementById('form-login');
     const $error = document.getElementById('error');
@@ -64,7 +66,7 @@
         const elegido = $form.rol.value;
         if (r.usuario.rol !== elegido) throw new Error(`Esta cuenta es de ${et(r.usuario.rol).toLowerCase()}, no de ${et(elegido).toLowerCase()}. Elige el rol correcto.`);
         Sesion.guardar({ rol: r.usuario.rol, nombre: r.usuario.nombre, usuario: r.usuario.usuario, token: r.token });
-        location.href = 'index.html';
+        location.href = r.usuario.rol === 'alumno' ? 'practicas.html' : 'index.html';
       } catch (err) {
         mostrarError(err.message);
         $form.password.value = '';

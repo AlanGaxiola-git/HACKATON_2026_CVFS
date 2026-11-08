@@ -1,6 +1,8 @@
 // Catálogos escolares, cuentas, alumnos y equipos de trabajo de alumnos
 const crypto = require('crypto');
 const express = require('express');
+const multer = require('multer');
+const ExcelJS = require('exceljs');
 const db = require('../db');
 const { HttpError } = require('../errors');
 const { requiereRol, requiereSesion, cifrarPassword } = require('../auth');
@@ -118,7 +120,7 @@ router.patch('/usuarios/:id', soloAdmin, async (req, res) => {
   res.json({ data: { id, activo } });
 });
 
-// ---------- Alumnos (alta por profesor o administrador) ----------
+// ---------- Alumnos (alta solo por coordinación; el profesor los consulta y arma equipos) ----------
 const SQL_ALUMNOS = `SELECT u.id, u.usuario, u.nombre, u.activo, u.puntos_conducta, u.avatar, a.matricula,
        a.grupo_id, g.nombre AS grupo, a.equipo_trabajo_id, et.nombre AS equipo_trabajo
   FROM alumnos a JOIN usuarios u ON u.id = a.usuario_id
@@ -132,32 +134,156 @@ router.get('/grupos/:id/alumnos', consultores, async (req, res) => {
   res.json({ data: rows });
 });
 
-router.post('/alumnos', gestores, async (req, res) => {
-  const b = req.body || {};
-  const matricula = String(b.matricula || '').trim().toLowerCase();
+// Valida los datos de un alumno nuevo. Sin contraseña se genera una temporal (se muestra una sola vez).
+function datosAlumno(b) {
+  const matricula = String(b.matricula ?? '').trim().toLowerCase();
   if (!/^[a-z0-9-]{3,20}$/.test(matricula)) throw new HttpError(400, 'La matrícula debe tener 3 a 20 letras, números o guiones');
   const nombre = textoRequerido(b.nombre, 100, 'El nombre del alumno');
-  const grupoId = idParam(b.grupo_id, 'grupo_id');
-  await validarGrupo(req.usuario, grupoId);
-  // Si no se da contraseña se genera una temporal (se muestra solo esta vez)
-  let password = String(b.password || '');
+  let password = String(b.password ?? '').trim();
   const generada = !password;
-  if (generada) password = crypto.randomBytes(6).toString('base64url');
+  if (generada) password = 'Al-' + crypto.randomBytes(6).toString('base64url');
   if (password.length < 8) throw new HttpError(400, 'La contraseña debe tener al menos 8 caracteres');
+  return { matricula, nombre, password, generada };
+}
 
-  const id = await transaccion(async (conn) => {
-    const [r] = await conn.query(
-      "INSERT INTO usuarios (usuario, nombre, password_hash, rol) VALUES (?, ?, ?, 'ALUMNO')",
-      [matricula, nombre, cifrarPassword(password)],
-    );
-    await conn.query('INSERT INTO alumnos (usuario_id, matricula, grupo_id) VALUES (?, ?, ?)', [r.insertId, matricula, grupoId]);
-    return r.insertId;
-  });
-  res.status(201).json({ data: { id, usuario: matricula, matricula, nombre, grupo_id: grupoId, password_temporal: generada ? password : undefined } });
+async function crearAlumno(conn, { matricula, nombre, password }, grupoId, equipoId = null) {
+  const [r] = await conn.query(
+    "INSERT INTO usuarios (usuario, nombre, password_hash, rol) VALUES (?, ?, ?, 'ALUMNO')",
+    [matricula, nombre, cifrarPassword(password)],
+  );
+  await conn.query('INSERT INTO alumnos (usuario_id, matricula, grupo_id, equipo_trabajo_id) VALUES (?, ?, ?, ?)', [r.insertId, matricula, grupoId, equipoId]);
+  return r.insertId;
+}
+
+// Solo coordinación da de alta alumnos (uno por uno o desde Excel)
+router.post('/alumnos', soloAdmin, async (req, res) => {
+  const d = datosAlumno(req.body || {});
+  const grupoId = idParam(req.body?.grupo_id, 'grupo_id');
+  await validarGrupo(req.usuario, grupoId);
+  const id = await transaccion((conn) => crearAlumno(conn, d, grupoId));
+  res.status(201).json({ data: { id, usuario: d.matricula, matricula: d.matricula, nombre: d.nombre, grupo_id: grupoId, password_temporal: d.generada ? d.password : undefined } });
+});
+
+// ---------- Carga masiva desde Excel ----------
+const COLUMNAS = [
+  { campo: 'matricula', titulo: 'Matrícula', nombres: ['matricula', 'matrícula', 'usuario', 'no. de control', 'numero de control'] },
+  { campo: 'nombre', titulo: 'Nombre completo', nombres: ['nombre completo', 'nombre', 'alumno', 'nombre del alumno'] },
+  { campo: 'grupo', titulo: 'Grupo', nombres: ['grupo'] },
+  { campo: 'equipo', titulo: 'Equipo (opcional)', nombres: ['equipo', 'equipo (opcional)', 'equipo de trabajo'] },
+  { campo: 'password', titulo: 'Contraseña (opcional)', nombres: ['contraseña', 'contrasena', 'contraseña (opcional)', 'contrasena (opcional)', 'password'] },
+];
+const normalizar = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+const subidaExcel = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    const ok = /\.xlsx$/i.test(file.originalname);
+    cb(ok ? null : new HttpError(400, 'Sube un archivo de Excel .xlsx (si es .xls o .csv, guárdalo como .xlsx)'), ok);
+  },
+});
+
+// Texto de una celda de Excel (fórmulas, texto enriquecido, hipervínculos, números)
+function textoCelda(c) {
+  let v = c?.value;
+  if (v && typeof v === 'object') v = v.result ?? v.text ?? (v.richText ? v.richText.map((t) => t.text).join('') : '');
+  return v == null ? '' : String(v).trim();
+}
+
+router.get('/alumnos/plantilla', soloAdmin, async (_req, res) => {
+  const [grupos] = await db.query('SELECT nombre, turno FROM grupos WHERE activo = 1 ORDER BY nombre');
+  const wb = new ExcelJS.Workbook();
+  const hoja = wb.addWorksheet('Alumnos');
+  hoja.columns = COLUMNAS.map((c) => ({ header: c.titulo, key: c.campo, width: c.campo === 'nombre' ? 34 : 20 }));
+  hoja.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  hoja.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFB3261E' } };
+  hoja.addRow({ matricula: '2026001', nombre: 'Ejemplo: Ana López Pérez', grupo: grupos[0]?.nombre || '1-1 Biomédicas', equipo: 'Equipo 1', password: '' });
+  // Lista desplegable de grupos en la columna Grupo
+  if (grupos.length) {
+    for (let n = 2; n <= 500; n++) hoja.getCell(`C${n}`).dataValidation = { type: 'list', allowBlank: true, formulae: [`Grupos!$A$2:$A$${grupos.length + 1}`] };
+  }
+  const g = wb.addWorksheet('Grupos');
+  g.columns = [{ header: 'Grupo', key: 'nombre', width: 24 }, { header: 'Turno', key: 'turno', width: 14 }];
+  g.getRow(1).font = { bold: true };
+  grupos.forEach((x) => g.addRow(x));
+  const ayuda = wb.addWorksheet('Instrucciones');
+  ayuda.getColumn(1).width = 110;
+  [
+    'Cómo llenar la plantilla',
+    '1. Una fila por alumno en la hoja "Alumnos". Borra la fila de ejemplo.',
+    '2. Matrícula: será su usuario para entrar (3 a 20 letras, números o guiones).',
+    '3. Grupo: escríbelo igual que en la hoja "Grupos" (o elígelo de la lista).',
+    '4. Equipo (opcional): si no existe en ese grupo, se crea.',
+    '5. Contraseña (opcional, mínimo 8 caracteres): si la dejas vacía se genera una temporal que verás al terminar.',
+  ].forEach((t, i) => { ayuda.addRow([t]).font = { bold: i === 0 }; });
+  res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.set('Content-Disposition', 'attachment; filename="plantilla-alumnos.xlsx"');
+  res.send(Buffer.from(await wb.xlsx.writeBuffer()));
+});
+
+// Crea las cuentas de cada fila válida y reporta las que tienen errores (fila por fila)
+router.post('/alumnos/importar', soloAdmin, subidaExcel.single('archivo'), async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'Adjunta el archivo de Excel en el campo "archivo"');
+  const wb = new ExcelJS.Workbook();
+  try { await wb.xlsx.load(req.file.buffer); } catch (_) { throw new HttpError(400, 'No se pudo leer el archivo. ¿Es un Excel .xlsx válido?'); }
+  const hoja = wb.worksheets.find((h) => normalizar(h.name) === 'alumnos') || wb.worksheets[0];
+  if (!hoja) throw new HttpError(400, 'El archivo no tiene hojas');
+
+  // Busca la fila de encabezados (en las primeras 5) y ubica cada columna por su nombre
+  let filaEnc = 0;
+  let posicion = {};
+  for (let f = 1; f <= Math.min(5, hoja.rowCount); f++) {
+    const mapa = {};
+    hoja.getRow(f).eachCell((c, col) => {
+      const t = normalizar(textoCelda(c));
+      const def = COLUMNAS.find((d) => d.nombres.includes(t));
+      if (def && !mapa[def.campo]) mapa[def.campo] = col;
+    });
+    if (mapa.matricula && mapa.nombre && mapa.grupo) { filaEnc = f; posicion = mapa; break; }
+  }
+  if (!filaEnc) throw new HttpError(400, 'No encontré las columnas Matrícula, Nombre completo y Grupo. Usa la plantilla.');
+
+  const [grupos] = await db.query('SELECT id, nombre FROM grupos WHERE activo = 1');
+  const grupoPorNombre = new Map(grupos.map((g) => [normalizar(g.nombre), g]));
+  const creados = [];
+  const errores = [];
+  const vistas = new Set();
+  let total = 0;
+  for (let f = filaEnc + 1; f <= hoja.rowCount; f++) {
+    const fila = hoja.getRow(f);
+    const val = (campo) => (posicion[campo] ? textoCelda(fila.getCell(posicion[campo])) : '');
+    const crudo = { matricula: val('matricula'), nombre: val('nombre'), grupo: val('grupo'), equipo: val('equipo'), password: val('password') };
+    if (!crudo.matricula && !crudo.nombre && !crudo.grupo) continue; // fila vacía
+    if (/^ejemplo/i.test(crudo.nombre)) continue; // fila de ejemplo de la plantilla
+    total++;
+    if (total > 1000) { errores.push({ fila: f, matricula: crudo.matricula, error: 'Máximo 1000 alumnos por archivo' }); break; }
+    try {
+      const d = datosAlumno(crudo);
+      if (vistas.has(d.matricula)) throw new HttpError(409, 'Matrícula repetida en el archivo');
+      vistas.add(d.matricula);
+      const g = grupoPorNombre.get(normalizar(crudo.grupo));
+      if (!g) throw new HttpError(400, `El grupo "${crudo.grupo || '(vacío)'}" no existe`);
+      const equipo = texto(crudo.equipo, 40, 'El equipo');
+      await transaccion(async (conn) => {
+        let equipoId = null;
+        if (equipo) {
+          const [[e]] = await conn.query('SELECT id FROM equipos_trabajo WHERE grupo_id = ? AND nombre = ?', [g.id, equipo]);
+          equipoId = e?.id || (await conn.query('INSERT INTO equipos_trabajo (grupo_id, nombre, creado_por) VALUES (?, ?, ?)', [g.id, equipo, req.usuario.id]))[0].insertId;
+        }
+        await crearAlumno(conn, d, g.id, equipoId);
+      });
+      creados.push({ fila: f, matricula: d.matricula, nombre: d.nombre, grupo: g.nombre, equipo, password_temporal: d.generada ? d.password : null });
+    } catch (e) {
+      const msg = e.code === 'ER_DUP_ENTRY' ? 'Ya existe una cuenta con esa matrícula' : e instanceof HttpError ? e.message : 'No se pudo crear';
+      if (!(e instanceof HttpError) && e.code !== 'ER_DUP_ENTRY') console.error('[importar alumnos]', e);
+      errores.push({ fila: f, matricula: crudo.matricula, nombre: crudo.nombre, error: msg });
+    }
+  }
+  if (!total) throw new HttpError(400, 'El archivo no tiene alumnos (solo encabezados o filas vacías)');
+  res.status(creados.length ? 201 : 200).json({ data: { total, creados, errores } });
 });
 
 // Cambiar nombre o grupo (al cambiar de grupo sale de su equipo)
-router.patch('/alumnos/:id', gestores, async (req, res) => {
+router.patch('/alumnos/:id', soloAdmin, async (req, res) => {
   const id = idParam(req.params.id);
   const [[al]] = await db.query('SELECT usuario_id, grupo_id FROM alumnos WHERE usuario_id = ?', [id]);
   if (!al) throw new HttpError(404, 'El alumno no existe');

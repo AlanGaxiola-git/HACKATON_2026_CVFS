@@ -95,22 +95,6 @@ if ($alta) {
   });
 }
 
-function cerrarDialogo(dlg) {
-  if (dlg.open) dlg.close();
-  dlg.remove();
-}
-
-function abrirDialogo(html) {
-  const dlg = document.createElement('dialog');
-  dlg.className = 'panel modal';
-  dlg.innerHTML = html;
-  document.body.appendChild(dlg);
-  dlg.addEventListener('close', () => dlg.remove());
-  dlg.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => cerrarDialogo(dlg)));
-  dlg.showModal();
-  return dlg;
-}
-
 function mostrarCreado(item) {
   const dlg = abrirDialogo(`
     <p class="eyebrow">ALTA REGISTRADA</p><h2>${esc(item.nombre)}</h2>

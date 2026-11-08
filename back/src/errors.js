@@ -25,7 +25,7 @@ function errorHandler(err, req, res, _next) {
     return res.status(400).json({ error: 'Uno de los datos seleccionados no existe (grupo, materia, usuario o artículo)' });
   }
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(413).json({ error: 'La foto es demasiado grande (máximo 5 MB)' });
+    return res.status(413).json({ error: 'El archivo es demasiado grande (fotos: máximo 5 MB; Excel: máximo 2 MB)' });
   }
   if (err.code === 'ECONNREFUSED' || err.code === 'ER_BAD_DB_ERROR' || err.code === 'ER_ACCESS_DENIED_ERROR') {
     console.error('[db]', err.code, err.message);

@@ -6,7 +6,7 @@ const db = require('../db');
 const { HttpError } = require('../errors');
 const { requiereRol, LAB } = require('../auth');
 const { texto, fecha } = require('../validacion');
-const { transaccion, notificar, fechaHoraLocal } = require('../comun');
+const { transaccion, notificar, fechaHoraLocal, idParam } = require('../comun');
 
 const router = express.Router();
 const lab = requiereRol(...LAB);
@@ -71,18 +71,55 @@ router.post('/iniciar', lab, async (req, res) => {
   res.status(201).json({ data: conCuenta(s) });
 });
 
+// Cierra un semestre activo: guarda el inventario final y avisa que toca limpieza y mantenimiento.
+// adelantadoPor: nombre de quien lo finalizó antes de tiempo (si no, terminó la cuenta regresiva).
+async function cerrarSemestre(conn, s, adelantadoPor = null) {
+  const set = adelantadoPor
+    ? "estado = 'FINALIZADO', finalizado = NOW(), fin = GREATEST(NOW(), inicio + INTERVAL 1 SECOND)"
+    : "estado = 'FINALIZADO', finalizado = NOW()";
+  const [r] = await conn.query(`UPDATE semestres SET ${set} WHERE id = ? AND estado = 'ACTIVO'`, [s.id]);
+  if (!r.affectedRows) return false; // otro proceso ya lo cerró
+  await guardarInventario(conn, 'inventario_fin', s.id);
+  await notificar(conn, { roles: ['ADMINISTRADOR', 'LABORATORIO'] }, 'MANTENIMIENTO', 'Fin de semestre: limpieza y mantenimiento',
+    `${adelantadoPor ? `${adelantadoPor} finalizó` : 'Terminó'} "${s.nombre}". Es momento de hacer la limpieza y el mantenimiento del laboratorio. Ya puedes generar la comparación de inventario.`);
+  return true;
+}
+
+async function semestreActivo(conn, id) {
+  const [[s]] = await conn.query('SELECT id, nombre, estado FROM semestres WHERE id = ? FOR UPDATE', [id]);
+  if (!s) throw new HttpError(404, 'El semestre no existe');
+  if (s.estado !== 'ACTIVO') throw new HttpError(409, `Este semestre ya está ${s.estado === 'CANCELADO' ? 'cancelado' : 'finalizado'}`);
+  return s;
+}
+
+// Botón "Finalizar ahora": termina la cuenta regresiva hoy, con inventario final y aviso
+router.post('/:id/finalizar', lab, async (req, res) => {
+  const id = idParam(req.params.id);
+  await transaccion(async (conn) => cerrarSemestre(conn, await semestreActivo(conn, id), req.usuario.nombre));
+  const [[s]] = await db.query(`${SQL} WHERE s.id = ?`, [id]);
+  res.json({ data: conCuenta(s) });
+});
+
+// Botón "Cancelar semestre": detiene la cuenta regresiva sin cerrar el semestre (no hay inventario final
+// ni aviso de mantenimiento) y deja libre para iniciar otro. Queda en el historial como cancelado.
+router.post('/:id/cancelar', lab, async (req, res) => {
+  const id = idParam(req.params.id);
+  await transaccion(async (conn) => {
+    const s = await semestreActivo(conn, id);
+    await conn.query("UPDATE semestres SET estado = 'CANCELADO', finalizado = NOW() WHERE id = ?", [id]);
+    await notificar(conn, { roles: ['ADMINISTRADOR', 'LABORATORIO'] }, 'SEMESTRE', 'Semestre cancelado',
+      `${req.usuario.nombre} canceló "${s.nombre}". Ya se puede iniciar un semestre nuevo.`);
+  });
+  const [[s]] = await db.query(`${SQL} WHERE s.id = ?`, [id]);
+  res.json({ data: conCuenta(s) });
+});
+
 // Revisa cada minuto si terminó la cuenta regresiva
 async function revisarSemestres() {
   const [vencidos] = await db.query("SELECT id, nombre FROM semestres WHERE estado = 'ACTIVO' AND fin <= NOW()");
   for (const s of vencidos) {
-    await transaccion(async (conn) => {
-      const [r] = await conn.query("UPDATE semestres SET estado = 'FINALIZADO', finalizado = NOW() WHERE id = ? AND estado = 'ACTIVO'", [s.id]);
-      if (!r.affectedRows) return; // otro proceso ya lo cerró
-      await guardarInventario(conn, 'inventario_fin', s.id);
-      await notificar(conn, { roles: ['ADMINISTRADOR', 'LABORATORIO'] }, 'MANTENIMIENTO', 'Fin de semestre: limpieza y mantenimiento',
-        `Terminó "${s.nombre}". Es momento de hacer la limpieza y el mantenimiento del laboratorio. Ya puedes generar la comparación de inventario.`);
-    });
-    console.log(`[semestre] "${s.nombre}" finalizado; se avisó a administración y laboratorio.`);
+    const cerrado = await transaccion((conn) => cerrarSemestre(conn, s));
+    if (cerrado) console.log(`[semestre] "${s.nombre}" finalizado; se avisó a administración y laboratorio.`);
   }
 }
 

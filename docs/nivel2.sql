@@ -242,6 +242,9 @@ CREATE TABLE IF NOT EXISTS `semestres` (
   CONSTRAINT `chk_sem_fechas` CHECK (`inicio` < `fin`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Un semestre se puede cancelar (sin inventario final) o finalizar antes de tiempo
+ALTER TABLE `semestres` MODIFY `estado` enum('ACTIVO','FINALIZADO','CANCELADO') NOT NULL DEFAULT 'ACTIVO';
+
 -- Foto del inventario al presionar "Iniciar semestre"
 CREATE TABLE IF NOT EXISTS `inventario_inicio` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
