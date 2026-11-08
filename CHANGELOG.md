@@ -33,6 +33,10 @@ Las ramas de trabajo (como `frontend/tema-claro`) se fusionan en `main`. Solo se
 
 ## [Sin publicar]
 
+Aún no hay cambios.
+
+## [2.4.0] · 2026-11-08 · Cámara QR en teléfonos, nueva cuenta y letra más grande
+
 ### Agregado
 - **Cámara en el teléfono:** el servidor atiende HTTPS en el mismo puerto si existe `back/certs` (`npm run certificado`). Desde otro dispositivo, `http` redirige a `https`; los navegadores solo permiten la cámara en páginas seguras.
 - **Leer QR desde una foto:** si la página no es segura, el botón pasa a «Tomar foto del QR» y lee el código de la imagen.
