@@ -11,8 +11,12 @@ async function main() {
     console.log('Uso: npm run usuario:crear -- <usuario> <rol> "<Nombre completo>" <contraseña>');
     process.exit(1);
   }
+  if (rol.toLowerCase() === 'alumno') {
+    console.error('Los alumnos los da de alta su profesor (POST /api/escolar/alumnos) para asignarles grupo.');
+    process.exit(1);
+  }
   if (!ROLES.includes(rol.toLowerCase())) {
-    console.error(`Rol inválido. Opciones: ${ROLES.join(', ')}`);
+    console.error(`Rol inválido. Opciones: ${ROLES.filter((r) => r !== 'alumno').join(', ')}`);
     process.exit(1);
   }
   if (!/^[a-z0-9._-]{3,40}$/i.test(usuario)) {

@@ -18,6 +18,15 @@ function errorHandler(err, req, res, _next) {
   if (err.code === 'ER_CHECK_CONSTRAINT_VIOLATED' || err.errno === 4025) {
     return res.status(400).json({ error: 'Los datos no cumplen las reglas de la base de datos', detalles: err.sqlMessage });
   }
+  if (err.code === 'ER_DUP_ENTRY') {
+    return res.status(409).json({ error: 'Ese registro ya existe (nombre, usuario o matrícula repetidos)' });
+  }
+  if (err.code === 'ER_NO_REFERENCED_ROW_2') {
+    return res.status(400).json({ error: 'Uno de los datos seleccionados no existe (grupo, materia, usuario o artículo)' });
+  }
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ error: 'La foto es demasiado grande (máximo 5 MB)' });
+  }
   if (err.code === 'ECONNREFUSED' || err.code === 'ER_BAD_DB_ERROR' || err.code === 'ER_ACCESS_DENIED_ERROR') {
     console.error('[db]', err.code, err.message);
     return res.status(503).json({ error: 'No hay conexión con la base de datos. Revisa que MySQL esté encendido y el archivo .env.' });

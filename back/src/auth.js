@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { HttpError } = require('./errors');
 
-const ROLES = ['profesor', 'administrador', 'laboratorio'];
+const ROLES = ['profesor', 'administrador', 'laboratorio', 'alumno'];
 const DURACION_HORAS = Number(process.env.SESION_HORAS || 10);
 
 // Secreto para firmar los tokens. Si no está en .env se genera uno al arrancar
@@ -70,7 +70,7 @@ function leerUsuario(req, _res, next) {
   next();
 }
 
-// Las acciones que modifican datos exigen sesión con contraseña
+// Las acciones que modifican datos (y todo el Nivel 2) exigen sesión con contraseña
 function requiereRol(...roles) {
   return (req, _res, next) => {
     if (!req.usuario?.verificado) return next(new HttpError(401, 'Tu sesión expiró o no es válida. Inicia sesión de nuevo.'));
@@ -79,4 +79,10 @@ function requiereRol(...roles) {
   };
 }
 
-module.exports = { ROLES, cifrarPassword, verificarPassword, firmarToken, leerUsuario, requiereRol };
+// Cualquier rol, pero con sesión verificada (usuario con contraseña)
+const requiereSesion = requiereRol(...ROLES);
+
+// Atajos de permisos del Nivel 2: el administrador puede hacer todo lo del laboratorista
+const LAB = ['laboratorio', 'administrador'];
+
+module.exports = { ROLES, LAB, requiereSesion, cifrarPassword, verificarPassword, firmarToken, leerUsuario, requiereRol };

@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { HttpError } = require('../errors');
-const { requiereRol } = require('../auth');
+const { requiereRol, LAB } = require('../auth');
 const { estadoMaterial, estadoEquipo } = require('../estado');
 const { texto, fecha } = require('../validacion');
 
@@ -43,7 +43,7 @@ async function obtenerActivo(tabla, id) {
 
 // Solo el usuario de laboratorio registra entradas y salidas.
 // El stock lo actualizan los triggers de la base de datos.
-router.post('/materiales', requiereRol('laboratorio'), async (req, res) => {
+router.post('/materiales', requiereRol(...LAB), async (req, res) => {
   const b = req.body || {};
   const { tipo, motivo, cantidad } = validarBase(b, 'material');
   const mat = await obtenerActivo('materiales', b.material_id);
@@ -72,7 +72,7 @@ router.post('/materiales', requiereRol('laboratorio'), async (req, res) => {
   res.status(201).json({ data: { movimiento_id: r.insertId, material: estadoMaterial(actual) } });
 });
 
-router.post('/equipos', requiereRol('laboratorio'), async (req, res) => {
+router.post('/equipos', requiereRol(...LAB), async (req, res) => {
   const b = req.body || {};
   const { tipo, motivo, cantidad } = validarBase(b, 'equipo');
   if (!Number.isInteger(cantidad)) throw new HttpError(400, 'La cantidad de equipos debe ser un número entero');

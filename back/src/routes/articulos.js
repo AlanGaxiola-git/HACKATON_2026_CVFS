@@ -2,13 +2,13 @@
 const express = require('express');
 const db = require('../db');
 const { HttpError } = require('../errors');
-const { requiereRol } = require('../auth');
+const { requiereRol, LAB } = require('../auth');
 const { estadoMaterial, estadoEquipo } = require('../estado');
 const { texto, textoRequerido, fecha, numeroNoNegativo, opcion } = require('../validacion');
 
 const router = express.Router();
 // Las consultas (GET) las atiende routes/inventario.js; aquí solo cambios
-const soloLaboratorio = requiereRol('laboratorio');
+const soloLaboratorio = requiereRol(...LAB);
 router.use((req, res, next) => (req.method === 'GET' ? next('router') : soloLaboratorio(req, res, next)));
 
 const TIPOS_MATERIAL = ['REACTIVO', 'CONSUMIBLE'];

@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { HttpError } = require('../errors');
-const { verificarPassword, firmarToken } = require('../auth');
+const { verificarPassword, cifrarPassword, firmarToken, requiereSesion } = require('../auth');
 
 const router = express.Router();
 
@@ -39,10 +39,30 @@ router.post('/login', async (req, res) => {
   res.json({ data: { token: firmarToken(datos), usuario: datos } });
 });
 
-router.get('/yo', (req, res) => {
-  if (!req.usuario?.verificado) throw new HttpError(401, 'Sin sesión');
-  const { id, usuario, nombre, rol } = req.usuario;
-  res.json({ data: { id, usuario, nombre, rol } });
+// Perfil: datos de la sesión, conducta, avatar y (si es alumno) grupo y equipo
+router.get('/yo', requiereSesion, async (req, res) => {
+  const [[u]] = await db.query(
+    `SELECT u.id, u.usuario, u.nombre, LOWER(u.rol) AS rol, u.puntos_conducta, u.avatar,
+            a.matricula, a.grupo_id, g.nombre AS grupo, a.equipo_trabajo_id, et.nombre AS equipo_trabajo
+       FROM usuarios u
+       LEFT JOIN alumnos a ON a.usuario_id = u.id
+       LEFT JOIN grupos g ON g.id = a.grupo_id
+       LEFT JOIN equipos_trabajo et ON et.id = a.equipo_trabajo_id
+      WHERE u.id = ? AND u.activo = 1`,
+    [req.usuario.id],
+  );
+  if (!u) throw new HttpError(401, 'Tu usuario ya no está activo');
+  res.json({ data: u });
+});
+
+router.post('/password', requiereSesion, async (req, res) => {
+  const actual = String(req.body?.actual || '');
+  const nueva = String(req.body?.nueva || '');
+  if (nueva.length < 8) throw new HttpError(400, 'La contraseña nueva debe tener al menos 8 caracteres');
+  const [[u]] = await db.query('SELECT password_hash FROM usuarios WHERE id = ?', [req.usuario.id]);
+  if (!u || !verificarPassword(actual, u.password_hash)) throw new HttpError(401, 'La contraseña actual no es correcta');
+  await db.query('UPDATE usuarios SET password_hash = ? WHERE id = ?', [cifrarPassword(nueva), req.usuario.id]);
+  res.json({ data: { ok: true } });
 });
 
 module.exports = router;
