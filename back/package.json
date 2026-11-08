@@ -1,0 +1,21 @@
+{
+  "name": "lab-almacen",
+  "version": "1.0.0",
+  "description": "Nivel 1 - Control base de inventario de laboratorio (materiales, equipos, entradas y salidas por QR)",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "usuario:crear": "node scripts/crear-usuario.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "mysql2": "^3.24.6",
+    "qrcode": "^1.5.4"
+  }
+}

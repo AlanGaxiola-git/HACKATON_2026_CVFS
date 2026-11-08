@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Iniciar sesión · Laboratorio Biomédico</title>
+  <meta name="theme-color" content="#101014">
+  <link rel="icon" type="image/png" href="assets/brand/uadeo.png">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="login-body">
+  <main class="panel login-card">
+    <div class="brand">
+      <span class="university-logo"><img src="assets/brand/uadeo.png" alt="UAdeO — Universidad Autónoma de Occidente" width="233" height="274"></span>
+      <span>LABORATORIO<small>BIOMÉDICO / GESTIÓN INTEGRAL</small></span>
+    </div>
+    <p class="eyebrow">ESPACIO DE TRABAJO</p>
+    <h1>Iniciar sesión</h1>
+    <p class="muted" style="margin:8px 0 24px">Cada recurso en su lugar. Cada decisión, con información.</p>
+
+    <form id="form-login" autocomplete="on" novalidate>
+      <fieldset class="roles">
+        <legend>¿Cómo vas a entrar?</legend>
+        <label class="rol"><input type="radio" name="rol" value="laboratorio" checked>
+          <span class="rol-box"><strong>Laboratorio</strong><small>Inventario, entradas y salidas con QR</small></span></label>
+        <label class="rol"><input type="radio" name="rol" value="profesor">
+          <span class="rol-box"><strong>Profesor</strong><small>Consulta inventario y disponibilidad</small></span></label>
+        <label class="rol"><input type="radio" name="rol" value="administrador">
+          <span class="rol-box"><strong>Coordinación</strong><small>Autoriza el uso de laboratorios</small></span></label>
+      </fieldset>
+
+      <div id="campos-lab">
+        <label class="campo">Usuario<input id="usuario" name="usuario" type="text" maxlength="40" autocomplete="username" autocapitalize="none"></label>
+        <label class="campo">Contraseña<input id="password" name="password" type="password" autocomplete="current-password"></label>
+      </div>
+      <div id="campos-invitado" hidden>
+        <label class="campo">Nombre completo<input id="nombre" name="nombre" type="text" maxlength="100" autocomplete="name"></label>
+        <p class="nota">Profesor y coordinación entran por ahora solo con su nombre y únicamente consultan (Nivel 2).</p>
+      </div>
+
+      <p id="error" class="form-error" role="alert" hidden></p>
+      <button id="btn-entrar" class="button primary" type="submit">Entrar</button>
+    </form>
+  </main>
+
+  <script src="assets/js/api.js"></script>
+  <script>
+    const previa = Sesion.obtener();
+    if (previa && previa.rol && previa.nombre) location.replace('index.html');
+
+    const $form = document.getElementById('form-login');
+    const $error = document.getElementById('error');
+    const esLabSel = () => $form.rol.value === 'laboratorio';
+    function actualizarCampos() {
+      document.getElementById('campos-lab').hidden = !esLabSel();
+      document.getElementById('campos-invitado').hidden = esLabSel();
+      $error.hidden = true;
+    }
+    $form.addEventListener('change', (e) => { if (e.target.name === 'rol') actualizarCampos(); });
+    actualizarCampos();
+
+    $form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $error.hidden = true;
+      const mostrarError = (m) => { $error.textContent = m; $error.hidden = false; };
+      if (!esLabSel()) {
+        const nombre = $form.nombre.value.trim();
+        if (!nombre) return mostrarError('Escribe tu nombre.');
+        Sesion.guardar({ rol: $form.rol.value, nombre });
+        location.href = 'index.html';
+        return;
+      }
+      const usuario = $form.usuario.value.trim();
+      const password = $form.password.value;
+      if (!usuario || !password) return mostrarError('Escribe tu usuario y contraseña.');
+      const btn = document.getElementById('btn-entrar');
+      btn.disabled = true;
+      try {
+        const r = await api('/auth/login', { method: 'POST', body: { usuario, password } });
+        if (r.usuario.rol !== 'laboratorio') throw new Error('Este usuario no es de laboratorio.');
+        Sesion.guardar({ rol: r.usuario.rol, nombre: r.usuario.nombre, usuario: r.usuario.usuario, token: r.token });
+        location.href = 'index.html';
+      } catch (err) {
+        mostrarError(err.message);
+        $form.password.value = '';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
