@@ -60,6 +60,10 @@ document.addEventListener('DOMContentLoaded', () => {
     salir.addEventListener('click', () => Sesion.cerrar());
     perfil.before(salir);
   }
+  // Cambio de colores oscuros/claros (tema.js aplica el tema guardado antes de pintar)
+  const campanaTopbar = document.querySelector('.topbar a.icon-button');
+  if (campanaTopbar && window.Tema) campanaTopbar.before(Tema.boton('icon-button tema-toggle'));
+
   const avatar = document.querySelector('.topbar .avatar');
   if (avatar) { avatar.textContent = ini; avatar.setAttribute('aria-label', `${sesion.nombre} · ${et(sesion.rol)}`); }
 
@@ -74,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
   api('/inventario/alertas').then((alertas) => {
     const n = String(alertas.length).padStart(2, '0');
     document.querySelectorAll('.nav-count').forEach((el) => { el.textContent = n; el.hidden = !alertas.length; });
-    const campana = document.querySelector('.topbar .icon-button');
+    const campana = document.querySelector('.topbar a.icon-button');
     if (campana) {
       campana.setAttribute('aria-label', `Ver ${alertas.length} alertas`);
       campana.querySelector('.notification-dot')?.toggleAttribute('hidden', !alertas.length);
