@@ -163,3 +163,100 @@ dialog.modal[open]::backdrop { animation: fundido .3s ease both; }
 .hero.solo-arte { grid-template-columns: 1fr; min-height: 300px; }
 .hero.solo-arte .science-art { min-height: 300px; }
 .hero.solo-arte .science-art { animation: fundido 1.2s ease both; }
+
+/* ---------- Vista general: identidad institucional ----------------------------
+   El logo UAdeO y «Ciencias Biomédicas» junto a la pieza orgánica. El logo va
+   sobre una ficha marfil (igual que en la navegación) para no recolorear la marca. */
+.hero.identidad { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 440px; align-items: center; }
+.hero-identidad { position: relative; z-index: 2; display: flex; align-items: center; gap: 36px; padding: 48px 0 48px 52px; animation: entrance .8s var(--ease) both; }
+.hero-logo {
+  flex: 0 0 auto; display: grid; place-items: center;
+  width: 150px; padding: 18px 20px;
+  border: 1px solid #fff; border-radius: 28px;
+  background: #fff8f0;
+  box-shadow: inset 0 1px 0 #fff, 0 22px 55px rgba(0, 0, 0, .3), 0 0 0 8px rgba(255, 248, 240, .06);
+}
+.hero-logo img { display: block; width: 100%; height: auto; }
+.hero-titulo { min-width: 0; }
+.hero-identidad .hero-label { font-size: 12px; letter-spacing: .18em; }
+.hero.identidad h2 { margin: 18px 0 0; font-size: clamp(54px, 5.2vw, 96px); line-height: .92; white-space: normal; }
+.hero.identidad h2 em { display: block; margin-top: 4px; }
+/* La molécula crece con el bloque */
+.hero.identidad .science-art { min-height: 440px; }
+.hero.identidad .nucleus { width: 250px; height: 250px; }
+.hero.identidad .orbit { width: 420px; height: 210px; margin: -105px 0 0 -210px; }
+.hero.identidad .orbit-one::after { width: 22px; height: 22px; }
+.hero.identidad .orbit-two::after { width: 15px; height: 15px; }
+.hero.identidad .art-point { width: 6px; height: 6px; }
+:root[data-theme="light"] .hero-logo { border-color: rgba(84, 36, 40, .12); box-shadow: inset 0 1px 0 #fff, 0 18px 44px rgba(110, 50, 45, .16); }
+
+/* ---------- Vista general: letras, cifras e íconos más grandes -------------- */
+.page-index .page-heading h1 { font-size: clamp(42px, 3.8vw, 58px); }
+.page-index .page-heading .eyebrow { font-size: 11px; }
+.page-index .page-heading .muted { font-size: 16px; }
+.page-index .heading-action .button { min-height: 52px; padding: 14px 22px; font-size: 14px; }
+.page-index .heading-action .button svg { width: 19px; height: 19px; }
+.page-index .stat { padding: 26px 26px 22px; }
+.page-index .stat > div:first-child { font-size: 14px; }
+.page-index .stat > div:first-child svg { width: 24px; height: 24px; }
+.page-index .stat > strong { font-size: 64px; margin: 18px 0 12px; }
+.page-index .stat > strong span { font-size: 13px; }
+.page-index .stat p { font-size: 13px; }
+.page-index .stat-link { font-size: 13px; min-height: 44px; }
+.page-index .panel-heading { padding: 28px 28px 22px; }
+.page-index .panel-heading h2 { font-size: 26px; }
+.page-index .panel-heading .eyebrow { font-size: 10px; }
+.page-index .text-link { font-size: 13px; }
+.page-index .badge { font-size: 12px; padding: 5px 10px; }
+.page-index #ultimos { padding: 0 28px 8px; }
+.page-index .timeline-item { padding: 12px 0 32px 28px; }
+.page-index .timeline-dot { width: 9px; height: 9px; left: -5px; }
+.page-index .timeline-item h3 { font-size: 17px; }
+.page-index .timeline-item code { font-size: 13px; }
+.page-index .timeline-item small { font-size: 12px; }
+.page-index .timeline-item p { font-size: 14px; }
+.page-index .alert-row { margin: 0 28px; padding: 22px 0; gap: 16px; }
+.page-index .alert-row h3 { font-size: 17px; }
+.page-index .alert-row p { font-size: 14px; }
+.page-index .alert-row small { font-size: 10px; }
+.page-index .alert-symbol { width: 46px; height: 46px; font-size: 24px; }
+.page-index th { font-size: 13px; padding: 18px 26px; }
+.page-index td { font-size: 14px; padding: 20px 26px; }
+.page-index td code { font-size: 13px; }
+.page-index .material strong { font-size: 15px; }
+.page-index .material small { font-size: 12px; }
+.page-index .material-icon { width: 48px; height: 50px; border-radius: 13px; }
+.page-index .material-icon svg { width: 23px; height: 23px; }
+
+@media (max-width: 1250px) {
+  .hero-identidad { gap: 26px; padding: 40px 0 40px 36px; }
+  .hero-logo { width: 120px; padding: 14px 16px; border-radius: 22px; }
+  .hero.identidad .nucleus { width: 200px; height: 200px; }
+  .hero.identidad .orbit { width: 340px; height: 170px; margin: -85px 0 0 -170px; }
+}
+/* Tableta y teléfono: identidad arriba, molécula debajo */
+@media (max-width: 960px) {
+  .hero.identidad { display: grid; grid-template-columns: 1fr; min-height: 0; }
+  .hero-identidad { padding: 36px 32px 0; }
+  .hero.identidad .science-art { position: relative; inset: auto; right: auto; bottom: auto; width: auto; height: 340px; min-height: 340px; z-index: 0; }
+}
+@media (max-width: 700px) {
+  .hero-identidad { flex-direction: column; align-items: flex-start; gap: 22px; padding: 30px 24px 0; }
+  .hero-logo { width: 104px; padding: 12px 14px; border-radius: 20px; }
+  .hero-identidad .hero-label { font-size: 10px; letter-spacing: .12em; }
+  .hero.identidad h2 { font-size: clamp(46px, 14vw, 70px); }
+  .hero.identidad .science-art { height: 290px; min-height: 290px; }
+  .hero.identidad .nucleus { width: 165px; height: 165px; }
+  .hero.identidad .orbit { width: 270px; height: 140px; margin: -70px 0 0 -135px; }
+  .page-index .page-heading h1 { font-size: 40px; }
+  .page-index .heading-action .button { width: 100%; }
+  .page-index .stat { padding: 18px 15px; }
+  .page-index .stat > strong { font-size: 46px; }
+  .page-index .stat > div:first-child { font-size: 12px; }
+  .page-index .panel-heading { padding: 24px 18px 18px; }
+  .page-index .panel-heading h2 { font-size: 22px; }
+  .page-index #ultimos { padding: 0 18px 6px; }
+  .page-index .alert-row { margin: 0 18px; }
+  .page-index th { padding: 14px 18px; }
+  .page-index td { padding: 16px 18px; }
+}
