@@ -1,6 +1,8 @@
 // Común a todas las pantallas: sesión, menú por rol, perfil y contador de alertas
 const sesion = Sesion.obtener();
-if (!sesion || !sesion.rol || !sesion.nombre || (sesion.rol === 'laboratorio' && !sesion.token)) {
+// Todas las sesiones llevan token (usuario y contraseña); las viejas de "solo nombre" vuelven al login
+if (!sesion || !sesion.rol || !sesion.nombre || !sesion.token) {
+  Sesion.cerrar();
   location.replace('login.html');
   throw new Error('Sin sesión');
 }
@@ -22,6 +24,19 @@ const ACCESO = {
 };
 const pagina = location.pathname.split('/').pop() || 'index.html';
 if (ACCESO[pagina] && !ACCESO[pagina].includes(sesion.rol)) location.replace('index.html');
+
+// Avatares (mismos niveles y puntos que el servidor)
+const TIENE_CONDUCTA = ['profesor', 'alumno'];
+const PUNTOS_AVATAR = [0, 5, 10, 20, 35];
+const nivelPorPuntos = (p) => PUNTOS_AVATAR.filter((min) => p >= min).length || 1;
+
+// Cambia las iniciales del perfil (barra lateral y superior) por la imagen del avatar
+function ponerAvatar(nivel) {
+  document.querySelectorAll('.sidebar .profile .avatar, .topbar .avatar').forEach((el) => {
+    el.classList.add('con-imagen');
+    el.innerHTML = `<img src="assets/avatares/nivel-${Number(nivel)}.svg" alt="">`;
+  });
+}
 
 function iniciales(nombre) {
   const partes = nombre.replace(/^(dr|dra|mtro|mtra|ing|lic)\.?\s+/i, '').split(/\s+/).filter(Boolean);
@@ -67,6 +82,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const avatar = document.querySelector('.topbar .avatar');
   if (avatar) { avatar.textContent = ini; avatar.setAttribute('aria-label', `${sesion.nombre} · ${et(sesion.rol)}`); }
+
+  // Profesores y alumnos usan como foto de perfil el avatar que desbloquearon
+  if (TIENE_CONDUCTA.includes(sesion.rol)) {
+    if (sesion.avatar) ponerAvatar(sesion.avatar);
+    api('/auth/yo').then((yo) => {
+      sesion.avatar = Math.min(yo.avatar, nivelPorPuntos(yo.puntos_conducta));
+      Sesion.guardar(sesion);
+      ponerAvatar(sesion.avatar);
+    }).catch(() => {});
+  }
 
   // Indicador de datos: en vivo o vista previa (Nivel 2)
   const pill = document.querySelector('.demo-pill');

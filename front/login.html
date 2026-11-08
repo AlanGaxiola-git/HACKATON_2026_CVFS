@@ -31,14 +31,8 @@
           <span class="rol-box"><strong>Coordinación</strong><small>Autoriza el uso de laboratorios</small></span></label>
       </fieldset>
 
-      <div id="campos-lab">
-        <label class="campo">Usuario<input id="usuario" name="usuario" type="text" maxlength="40" autocomplete="username" autocapitalize="none"></label>
-        <label class="campo">Contraseña<input id="password" name="password" type="password" autocomplete="current-password"></label>
-      </div>
-      <div id="campos-invitado" hidden>
-        <label class="campo">Nombre completo<input id="nombre" name="nombre" type="text" maxlength="100" autocomplete="name"></label>
-        <p class="nota">Profesor y coordinación entran por ahora solo con su nombre y únicamente consultan (Nivel 2).</p>
-      </div>
+      <label class="campo">Usuario<input id="usuario" name="usuario" type="text" maxlength="40" autocomplete="username" autocapitalize="none"></label>
+      <label class="campo">Contraseña<input id="password" name="password" type="password" autocomplete="current-password"></label>
 
       <p id="error" class="form-error" role="alert" hidden></p>
       <button id="btn-entrar" class="button primary" type="submit">Entrar</button>
@@ -49,30 +43,17 @@
   <script>
     document.body.appendChild(Tema.boton("tema-flotante"));
     const previa = Sesion.obtener();
-    if (previa && previa.rol && previa.nombre) location.replace('index.html');
+    if (previa && previa.token) location.replace('index.html');
 
     const $form = document.getElementById('form-login');
     const $error = document.getElementById('error');
-    const esLabSel = () => $form.rol.value === 'laboratorio';
-    function actualizarCampos() {
-      document.getElementById('campos-lab').hidden = !esLabSel();
-      document.getElementById('campos-invitado').hidden = esLabSel();
-      $error.hidden = true;
-    }
-    $form.addEventListener('change', (e) => { if (e.target.name === 'rol') actualizarCampos(); });
-    actualizarCampos();
+    $form.addEventListener('change', (e) => { if (e.target.name === 'rol') $error.hidden = true; });
 
+    // Todos los roles entran con usuario y contraseña
     $form.addEventListener('submit', async (e) => {
       e.preventDefault();
       $error.hidden = true;
       const mostrarError = (m) => { $error.textContent = m; $error.hidden = false; };
-      if (!esLabSel()) {
-        const nombre = $form.nombre.value.trim();
-        if (!nombre) return mostrarError('Escribe tu nombre.');
-        Sesion.guardar({ rol: $form.rol.value, nombre });
-        location.href = 'index.html';
-        return;
-      }
       const usuario = $form.usuario.value.trim();
       const password = $form.password.value;
       if (!usuario || !password) return mostrarError('Escribe tu usuario y contraseña.');
@@ -80,7 +61,8 @@
       btn.disabled = true;
       try {
         const r = await api('/auth/login', { method: 'POST', body: { usuario, password } });
-        if (r.usuario.rol !== 'laboratorio') throw new Error('Este usuario no es de laboratorio.');
+        const elegido = $form.rol.value;
+        if (r.usuario.rol !== elegido) throw new Error(`Esta cuenta es de ${et(r.usuario.rol).toLowerCase()}, no de ${et(elegido).toLowerCase()}. Elige el rol correcto.`);
         Sesion.guardar({ rol: r.usuario.rol, nombre: r.usuario.nombre, usuario: r.usuario.usuario, token: r.token });
         location.href = 'index.html';
       } catch (err) {
