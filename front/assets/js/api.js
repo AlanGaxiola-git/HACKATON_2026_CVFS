@@ -102,7 +102,11 @@ const ETIQUETAS = {
   DEVOLUCION_PRESTAMO: 'Devolución de préstamo', REGRESO_MANTENIMIENTO: 'Regreso de mantenimiento',
   PRESTAMO: 'Préstamo', MANTENIMIENTO: 'Mantenimiento', BAJA: 'Baja',
   BUENA: 'Buena', CON_DETALLES: 'Con detalles', DANADO: 'Dañado',
-  profesor: 'Profesor', administrador: 'Coordinación', laboratorio: 'Laboratorio',
+  profesor: 'Profesor', administrador: 'Coordinación', laboratorio: 'Laboratorio', estudiante: 'Estudiante',
+  MATERIAL: 'Material',
+  PENDIENTE_ESTUDIANTE: 'Por aceptar', PENDIENTE_LABORATORIO: 'En revisión del laboratorio',
+  ACEPTADO: 'Aceptado', CERRADO: 'Práctica cerrada',
+  SOLICITADA: 'Solicitada', ENTREGADA: 'Entregada', DEVUELTA: 'Devuelta', RECHAZADA: 'Rechazada',
 };
 const et = (k) => ETIQUETAS[k] || k;
 
@@ -111,6 +115,8 @@ const COLOR_ESTADO = {
   DISPONIBLE: 'mint', OPERATIVO: 'mint',
   STOCK_BAJO: 'orange', POR_CADUCAR: 'orange', AGOTADO: 'orange', CADUCADO: 'orange', FUERA_DE_SERVICIO: 'orange',
   EN_MANTENIMIENTO: 'violet',
+  PENDIENTE_ESTUDIANTE: 'violet', PENDIENTE_LABORATORIO: 'violet', ACEPTADO: 'mint', CERRADO: 'mint',
+  SOLICITADA: 'violet', ENTREGADA: 'mint', DEVUELTA: 'mint', RECHAZADA: 'orange',
 };
 const badgeEstado = (e) => `<span class="badge ${COLOR_ESTADO[e] || 'mint'}">${esc(et(e))}</span>`;
 
@@ -134,6 +140,10 @@ const ICONOS = {
   mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z M20 14v.01 M14 20h.01 M17 20h4v-3"/></svg>',
   alerta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z M12 10v4 M12 17v.01"/></svg>',
+  formulario: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3 M9 10h6 M9 14h6 M9 18h3"/></svg>',
+  bata: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3 6 4.5 3 12l3 1V21h12v-8l3-1-3-7.5L15 3 12 9 9 3Z M12 9v12 M15.5 15h1"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  candado: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   salir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3 M10 17l5-5-5-5 M15 12H4"/></svg>',
 };
 

@@ -25,6 +25,8 @@
         <legend>¿Cómo vas a entrar?</legend>
         <label class="rol"><input type="radio" name="rol" value="laboratorio" checked>
           <span class="rol-box"><strong>Laboratorio</strong><small>Inventario, entradas y salidas con QR</small></span></label>
+        <label class="rol"><input type="radio" name="rol" value="estudiante">
+          <span class="rol-box"><strong>Estudiante</strong><small>Prácticas, equipo asignado, bata y avatares</small></span></label>
         <label class="rol"><input type="radio" name="rol" value="profesor">
           <span class="rol-box"><strong>Profesor</strong><small>Consulta inventario y disponibilidad</small></span></label>
         <label class="rol"><input type="radio" name="rol" value="administrador">
@@ -49,11 +51,13 @@
   <script>
     document.body.appendChild(Tema.boton("tema-flotante"));
     const previa = Sesion.obtener();
-    if (previa && previa.rol && previa.nombre) location.replace('index.html');
+    const inicio = (rol) => (rol === 'estudiante' ? 'mis-practicas.html' : 'index.html');
+    if (previa && previa.rol && previa.nombre) location.replace(inicio(previa.rol));
 
     const $form = document.getElementById('form-login');
     const $error = document.getElementById('error');
-    const esLabSel = () => $form.rol.value === 'laboratorio';
+    // Laboratorio y estudiante entran con usuario y contraseña
+    const esLabSel = () => ['laboratorio', 'estudiante'].includes($form.rol.value);
     function actualizarCampos() {
       document.getElementById('campos-lab').hidden = !esLabSel();
       document.getElementById('campos-invitado').hidden = esLabSel();
@@ -80,9 +84,10 @@
       btn.disabled = true;
       try {
         const r = await api('/auth/login', { method: 'POST', body: { usuario, password } });
-        if (r.usuario.rol !== 'laboratorio') throw new Error('Este usuario no es de laboratorio.');
+        const elegido = $form.rol.value;
+        if (r.usuario.rol !== elegido) throw new Error(elegido === 'estudiante' ? 'Este usuario no es de estudiante.' : 'Este usuario no es de laboratorio.');
         Sesion.guardar({ rol: r.usuario.rol, nombre: r.usuario.nombre, usuario: r.usuario.usuario, token: r.token });
-        location.href = 'index.html';
+        location.href = inicio(r.usuario.rol);
       } catch (err) {
         mostrarError(err.message);
         $form.password.value = '';

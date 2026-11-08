@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { HttpError } = require('./errors');
 
-const ROLES = ['profesor', 'administrador', 'laboratorio'];
+const ROLES = ['profesor', 'administrador', 'laboratorio', 'estudiante'];
 const DURACION_HORAS = Number(process.env.SESION_HORAS || 10);
 
 // Secreto para firmar los tokens. Si no está en .env se genera uno al arrancar
@@ -79,4 +79,18 @@ function requiereRol(...roles) {
   };
 }
 
-module.exports = { ROLES, cifrarPassword, verificarPassword, firmarToken, leerUsuario, requiereRol };
+// Como requiereRol, pero acepta también la sesión sin contraseña de profesor y coordinación
+// (Nivel 1: entran solo con su nombre). Se usa solo donde esos roles necesitan actuar,
+// por ejemplo cuando el profesor envía un formulario de materiales.
+function requiereSesion(...roles) {
+  return (req, _res, next) => {
+    if (!req.usuario) return next(new HttpError(401, 'Inicia sesión para continuar.'));
+    if (!roles.includes(req.usuario.rol)) return next(new HttpError(403, 'Tu rol no tiene permiso para esta acción'));
+    if (!req.usuario.verificado && !['profesor', 'administrador'].includes(req.usuario.rol)) {
+      return next(new HttpError(401, 'Tu sesión expiró o no es válida. Inicia sesión de nuevo.'));
+    }
+    next();
+  };
+}
+
+module.exports = { ROLES, cifrarPassword, verificarPassword, firmarToken, leerUsuario, requiereRol, requiereSesion };

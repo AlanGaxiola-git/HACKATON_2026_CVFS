@@ -1,10 +1,13 @@
 // Común a todas las pantallas: sesión, menú por rol, perfil y contador de alertas
 const sesion = Sesion.obtener();
-if (!sesion || !sesion.rol || !sesion.nombre || (sesion.rol === 'laboratorio' && !sesion.token)) {
+// Laboratorio y estudiante entran con contraseña: sin token no hay sesión válida
+if (!sesion || !sesion.rol || !sesion.nombre || (['laboratorio', 'estudiante'].includes(sesion.rol) && !sesion.token)) {
   location.replace('login.html');
   throw new Error('Sin sesión');
 }
 const esLab = sesion.rol === 'laboratorio';
+const esEstudiante = sesion.rol === 'estudiante';
+const PAGINA_INICIO = esEstudiante ? 'mis-practicas.html' : 'index.html';
 
 // Qué secciones ve cada rol
 const ACCESO = {
@@ -17,11 +20,30 @@ const ACCESO = {
   'calendario.html': ['profesor', 'administrador'],
   'alertas.html': ['profesor', 'administrador', 'laboratorio'],
   'accesos.html': ['administrador'],
-  'roles.html': ['profesor', 'administrador', 'laboratorio'],
-  'avatares.html': ['profesor', 'administrador', 'laboratorio'],
+  'roles.html': ['profesor', 'administrador', 'laboratorio', 'estudiante'],
+  'avatares.html': ['profesor', 'administrador', 'laboratorio', 'estudiante'],
+  'mis-practicas.html': ['estudiante'],
+  'formularios.html': ['profesor', 'administrador', 'laboratorio'],
+  'bata.html': ['estudiante', 'laboratorio', 'administrador'],
 };
 const pagina = location.pathname.split('/').pop() || 'index.html';
-if (ACCESO[pagina] && !ACCESO[pagina].includes(sesion.rol)) location.replace('index.html');
+if (ACCESO[pagina] && !ACCESO[pagina].includes(sesion.rol)) location.replace(PAGINA_INICIO);
+
+// Enlaces del menú que se agregan con JavaScript (antes de «Avatares»)
+const ENLACES_EXTRA = [
+  { href: 'mis-practicas.html', texto: 'Mis prácticas', icono: 'matraz' },
+  { href: 'formularios.html', texto: 'Formularios', icono: 'formulario' },
+  { href: 'bata.html', texto: 'Renta de bata', icono: 'bata' },
+];
+
+// Muestra el avatar de nivel como foto de perfil (barra superior y menú)
+function ponerAvatar(nivel) {
+  document.querySelectorAll('.topbar .avatar, .sidebar .profile .avatar').forEach((el) => {
+    el.classList.add('con-avatar');
+    el.style.backgroundImage = `url("assets/avatares/nivel-${Number(nivel) || 1}.svg")`;
+    el.textContent = '';
+  });
+}
 
 function iniciales(nombre) {
   const partes = nombre.replace(/^(dr|dra|mtro|mtra|ing|lic)\.?\s+/i, '').split(/\s+/).filter(Boolean);
@@ -39,6 +61,19 @@ document.addEventListener('DOMContentLoaded', () => {
     a.innerHTML = `${ICONOS.qr}<span>Etiquetas QR</span>`;
     nav.querySelector('a[href="movimientos.html"]')?.after(a);
   }
+  if (nav) {
+    const avataresLink = nav.querySelector('a[href="avatares.html"]');
+    ENLACES_EXTRA.forEach(({ href, texto, icono }) => {
+      if (nav.querySelector(`a[href="${href}"]`)) return;
+      const a = document.createElement('a');
+      a.href = href;
+      if (pagina === href) a.setAttribute('aria-current', 'page');
+      a.innerHTML = `${ICONOS[icono]}<span>${texto}</span>`;
+      if (avataresLink) avataresLink.before(a); else nav.append(a);
+    });
+  }
+  // La marca lleva a la pantalla de inicio de cada rol
+  document.querySelectorAll('.sidebar .brand').forEach((b) => { b.href = PAGINA_INICIO; });
 
   // Ocultar enlaces y elementos que el rol no usa
   document.querySelectorAll('.sidebar a[href], footer a[href]').forEach((a) => {
@@ -73,6 +108,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (pill) {
     const previa = document.body.dataset.previa === 'true';
     pill.innerHTML = previa ? `${ICONOS.info} Vista previa · Nivel 2` : '<span class="live-dot"></span> Datos en vivo';
+  }
+
+  // Estudiante: su avatar desbloqueado es su foto de perfil; no usa las alertas del inventario
+  if (esEstudiante) {
+    document.querySelector('.topbar a.icon-button')?.remove();
+    api('/estudiante/resumen').then((r) => ponerAvatar(r.avatar)).catch(() => {});
+    return;
   }
 
   // Contador de alertas real
