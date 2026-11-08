@@ -22,6 +22,8 @@ La marca UAdeO conserva sus píxeles, proporciones y colores; se muestra sobre u
 
 Paleta: fondo #101014, texto #FFF4ED, rojo #FA534B, coral #FF886B, cian #A2E0DB y ámbar #F4D491. Colores, espaciado, radios y sombras se definen al principio de `assets/interface.css`.
 
+**Colores claros:** el botón de sol/luna de la barra superior (y el botón flotante del inicio de sesión) cambia a una versión clara de la misma identidad. Se guarda en el navegador y se aplica antes de pintar (`assets/js/tema.js`). Los estilos claros están en `assets/tema-claro.css` y el botón en `assets/tema-boton.css`.
+
 ## Estructura
 
 - `index.html`: resumen de coordinación.

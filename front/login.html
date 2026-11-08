@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#101014">
   <link rel="icon" type="image/png" href="assets/brand/uadeo.png">
   <link rel="stylesheet" href="assets/styles.css">
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/app.css"><link rel="stylesheet" href="assets/tema-claro.css"><link rel="stylesheet" href="assets/tema-boton.css"><script src="assets/js/tema.js"></script>
 </head>
 <body class="login-body">
   <main class="panel login-card">
@@ -47,6 +47,7 @@
 
   <script src="assets/js/api.js"></script>
   <script>
+    document.body.appendChild(Tema.boton("tema-flotante"));
     const previa = Sesion.obtener();
     if (previa && previa.rol && previa.nombre) location.replace('index.html');
 
