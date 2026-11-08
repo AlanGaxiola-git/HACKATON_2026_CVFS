@@ -33,7 +33,16 @@ Las ramas de trabajo (como `frontend/tema-claro`) se fusionan en `main`. Solo se
 
 ## [Sin publicar]
 
-Aún no hay cambios.
+### Agregado
+- **Cámara en el teléfono:** el servidor atiende HTTPS en el mismo puerto si existe `back/certs` (`npm run certificado`). Desde otro dispositivo, `http` redirige a `https`; los navegadores solo permiten la cámara en páginas seguras.
+- **Leer QR desde una foto:** si la página no es segura, el botón pasa a «Tomar foto del QR» y lee el código de la imagen.
+
+### Cambiado
+- «Nueva cuenta» en Usuarios y catálogos solo crea alumnos y profesores; los laboratoristas tienen su propio apartado.
+- Letra más grande en Inventario y en el historial de Prácticas para todos los roles.
+
+### Corregido
+- El lector de QR no mostraba el video de la cámara (medía 0 px): ahora se ve, queda centrado en pantalla y el recuadro se ajusta al tamaño del teléfono.
 
 ## [2.3.0] · 2026-11-08 · Menú por categorías, laboratoristas, avatar de coordinación y avatar en celular
 

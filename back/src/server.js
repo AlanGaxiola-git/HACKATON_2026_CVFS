@@ -1,5 +1,9 @@
 require('dotenv').config({ quiet: true });
 const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const https = require('https');
+const net = require('net');
 const express = require('express');
 const db = require('./db');
 const { errorHandler, HttpError } = require('./errors');
@@ -11,7 +15,22 @@ const semestres = require('./routes/semestres');
 
 const { version: VERSION } = require('../package.json');
 
+// HTTPS opcional para usar la cámara desde el teléfono: los navegadores solo permiten la
+// cámara en páginas seguras. Se activa si existe back/certs (npm run certificado).
+const DIR_CERTS = path.join(__dirname, '..', 'certs');
+const ARCHIVO_LLAVE = path.join(DIR_CERTS, 'key.pem');
+const ARCHIVO_CERT = path.join(DIR_CERTS, 'cert.pem');
+const conHttps = fs.existsSync(ARCHIVO_LLAVE) && fs.existsSync(ARCHIVO_CERT);
+
 const app = express();
+// Desde otro dispositivo, http pasa a https; en la propia computadora (localhost) no hace falta
+app.use((req, res, next) => {
+  const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(req.hostname);
+  if (conHttps && !req.socket.encrypted && !local && ['GET', 'HEAD'].includes(req.method)) {
+    return res.redirect(`https://${req.headers.host}${req.originalUrl}`);
+  }
+  next();
+});
 app.use(express.json({ limit: '100kb' }));
 app.use(leerUsuario);
 
@@ -54,7 +73,24 @@ app.use(express.static(path.join(__dirname, '..', '..', 'front')));
 app.use(errorHandler);
 
 const PORT = Number(process.env.PORT || 3000);
-app.listen(PORT, () => {
-  console.log(`Servidor listo en http://localhost:${PORT}`);
+const alIniciar = () => {
+  console.log(`Servidor listo en http://localhost:${PORT}${conHttps ? ` y https://<ip-de-esta-computadora>:${PORT}` : ''}`);
   semestres.iniciarRevision(); // cuenta regresiva del semestre
-});
+};
+
+if (conHttps) {
+  // El mismo puerto atiende http y https: el primer byte de una conexión TLS es 22
+  const servidorHttp = http.createServer(app);
+  const servidorHttps = https.createServer({ key: fs.readFileSync(ARCHIVO_LLAVE), cert: fs.readFileSync(ARCHIVO_CERT) }, app);
+  net.createServer((socket) => {
+    socket.on('error', () => {});
+    socket.once('data', (datos) => {
+      socket.pause();
+      socket.unshift(datos);
+      (datos[0] === 22 ? servidorHttps : servidorHttp).emit('connection', socket);
+      process.nextTick(() => socket.resume());
+    });
+  }).listen(PORT, alIniciar);
+} else {
+  app.listen(PORT, alIniciar);
+}

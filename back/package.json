@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "usuario:crear": "node scripts/crear-usuario.js"
+    "usuario:crear": "node scripts/crear-usuario.js",
+    "certificado": "node scripts/crear-certificado.js"
   },
   "engines": {
     "node": ">=18"
