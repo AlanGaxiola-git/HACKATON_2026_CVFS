@@ -25,7 +25,9 @@ input[readonly] { opacity: .75; }
 button.scan-placeholder { width: 100%; color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
 button.scan-placeholder:hover { border-color: var(--red-light); background: radial-gradient(ellipse at top, #fa534b26, transparent 70%); }
 .lector { margin-top: 16px; border-radius: var(--r-md); overflow: hidden; }
-.lector:empty { display: none; }
+.lector:empty:not(.abierto) { display: none; }
+.lector.abierto { min-height: 220px; }
+.lector video { display: block; max-width: 100%; }
 .codigo-fila { display: flex; gap: 12px; align-items: end; margin-top: 22px; }
 .codigo-fila label { flex: 1; display: flex; flex-direction: column; gap: 9px; color: #e0ced2; font-size: 12px; }
 .codigo-fila .button { margin-top: 0; min-height: 48px; }
@@ -703,4 +705,58 @@ button.bloque.libre:hover, a.bloque.libre:hover { transform: translateY(-2px); b
   .demo-pill { display: none; }
   .perfil-pop { width: calc(100vw - 24px); }
   .perfil-pop-avatar { width: 76px; height: 76px; }
+}
+
+/* ---------- Letra más grande en Inventario y en el historial de Prácticas ----------
+   Aplica a todos los roles. Solo cambia tamaños de texto e íconos, no la distribución. */
+:is(.page-inventario, .page-practicas) main .page-heading .muted { font-size: 15.5px; }
+:is(.page-inventario, .page-practicas) main .eyebrow { font-size: 11px; }
+:is(.page-inventario, .page-practicas) main .panel-heading h2,
+:is(.page-inventario, .page-practicas) main .section-title { font-size: 25px; }
+:is(.page-inventario, .page-practicas) main .notice { font-size: 14px; }
+:is(.page-inventario, .page-practicas) main .badge { font-size: 12px; }
+:is(.page-inventario, .page-practicas) main .text-link { font-size: 13.5px; }
+:is(.page-inventario, .page-practicas) main .button { font-size: 13.5px; }
+:is(.page-inventario, .page-practicas) main th { font-size: 13px; }
+:is(.page-inventario, .page-practicas) main td { font-size: 14.5px; }
+:is(.page-inventario, .page-practicas) main code { font-size: 13px; }
+:is(.page-inventario, .page-practicas) main .overline { font-size: 11px; }
+:is(.page-inventario, .page-practicas) main input,
+:is(.page-inventario, .page-practicas) main select,
+:is(.page-inventario, .page-practicas) main textarea { font-size: 15px; }
+
+/* Inventario: tabla, filtros y fichas */
+.page-inventario main .material strong { font-size: 15px; }
+.page-inventario main .material small { font-size: 12.5px; }
+.page-inventario main .material-icon { width: 44px; height: 46px; }
+.page-inventario main .material-icon svg { width: 21px; height: 21px; }
+.page-inventario main .tabs label { font-size: 14px; }
+.page-inventario main .tabs label span { font-size: 12px; }
+.page-inventario main .filterbar > .muted { font-size: 13px; }
+.page-inventario main .material-card h3 { font-size: 23px; }
+.page-inventario main .material-card > p,
+.page-inventario main .ficha-cabeza p { font-size: 14.5px; }
+.page-inventario main dl > div, .page-inventario main dd { font-size: 14px; }
+.page-inventario main .avisos { font-size: 13.5px; }
+
+/* Prácticas: tarjetas del historial y sus detalles */
+.page-practicas main .practica h3 { font-size: 23px; }
+.page-practicas main .practica-cuando { font-size: 15px; }
+.page-practicas main .descripcion { font-size: 15px; }
+.page-practicas main .practica summary { font-size: 14px; }
+.page-practicas main .details-body { font-size: 14px; }
+.page-practicas main .paso-chip { font-size: 12.5px; }
+.page-practicas main .decisiones { font-size: 14px; }
+.page-practicas main .vale-estado { font-size: 14.5px; }
+.page-practicas main .galeria figcaption { font-size: 12.5px; }
+.page-practicas main .tabla-compacta th { font-size: 13px; }
+.page-practicas main .tabla-compacta td { font-size: 14px; }
+.page-practicas main .filtro { font-size: 13.5px; }
+.page-practicas main .practica .muted, .page-practicas main .practica .nota { font-size: 13.5px; }
+
+@media (max-width: 700px) {
+  :is(.page-inventario, .page-practicas) main .panel-heading h2,
+  :is(.page-inventario, .page-practicas) main .section-title { font-size: 22px; }
+  .page-inventario main .material-card h3, .page-practicas main .practica h3 { font-size: 20px; }
+  :is(.page-inventario, .page-practicas) main td { font-size: 14px; }
 }
