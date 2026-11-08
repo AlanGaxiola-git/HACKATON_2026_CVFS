@@ -3,6 +3,8 @@
 Página web para gestionar el uso de laboratorios, materiales y equipos.
 Equipo de desarrollo para Hackatón 2026 LincesCode.
 
+**Versión actual: 2.1.0** · historial de cambios en [CHANGELOG.md](CHANGELOG.md).
+
 ## Estado: Nivel 1 (control de inventario)
 
 Hecho con la base de datos de [`docs/base de datos.sql`](docs/base%20de%20datos.sql) (`almacen_lab`), más la tabla de usuarios de [`docs/usuarios.sql`](docs/usuarios.sql).

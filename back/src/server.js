@@ -9,6 +9,8 @@ const movimientos = require('./routes/movimientos');
 const practicas = require('./routes/practicas');
 const semestres = require('./routes/semestres');
 
+const { version: VERSION } = require('../package.json');
+
 const app = express();
 app.use(express.json({ limit: '100kb' }));
 app.use(leerUsuario);
@@ -16,9 +18,9 @@ app.use(leerUsuario);
 app.get('/api/health', async (_req, res) => {
   try {
     await db.query('SELECT 1');
-    res.json({ status: 'ok', nivel: 2, db: 'conectada' });
+    res.json({ status: 'ok', version: VERSION, nivel: 2, db: 'conectada' });
   } catch (e) {
-    res.status(503).json({ status: 'error', nivel: 2, db: 'sin conexión', detalle: e.code });
+    res.status(503).json({ status: 'error', version: VERSION, nivel: 2, db: 'sin conexión', detalle: e.code });
   }
 });
 

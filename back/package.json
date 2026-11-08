@@ -1,7 +1,7 @@
 {
   "name": "lab-almacen",
-  "version": "1.0.0",
-  "description": "Nivel 1 - Control base de inventario de laboratorio (materiales, equipos, entradas y salidas por QR)",
+  "version": "2.1.0",
+  "description": "LabControl UAdeO - inventario con QR, prácticas, alumnos, batas, conducta y reportes",
   "main": "src/server.js",
   "private": true,
   "scripts": {

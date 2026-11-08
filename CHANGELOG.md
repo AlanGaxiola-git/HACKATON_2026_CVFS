@@ -1,0 +1,105 @@
+# Control de versiones
+
+Registro de cambios de **LabControl · Gestión Integral de Laboratorio Biomédico (UAdeO)**.
+
+## Cómo versionamos
+
+Usamos números `MAYOR.MENOR.PARCHE`, alineados con los niveles del hackatón:
+
+| Parte | Cuándo sube | Ejemplo |
+|---|---|---|
+| **MAYOR** | Empieza un nivel nuevo del proyecto o cambia algo que obliga a todos a actualizar (base de datos, inicio de sesión) | `1.x` → `2.0.0` |
+| **MENOR** | Se agrega una función o pantalla nueva | `2.0.0` → `2.1.0` |
+| **PARCHE** | Se corrige un error sin agregar funciones | `2.1.0` → `2.1.1` |
+
+Cada versión tiene una **etiqueta en git** (`v2.1.0`) que apunta a su commit, así cualquiera puede volver a ella:
+
+```bash
+git checkout v1.0.0
+```
+
+### Al publicar una versión nueva
+1. Pasa los cambios de **Sin publicar** a una sección con el número nuevo y la fecha.
+2. Cambia `"version"` en `back/package.json` (la API la muestra en `/api/health`).
+3. Haz commit, crea la etiqueta y súbela:
+   ```bash
+   git tag -a v2.2.0 -m "v2.2.0: descripción corta"
+   git push origin main --tags
+   ```
+
+Las ramas de trabajo (como `frontend/tema-claro`) se fusionan en `main`. Solo se etiqueta lo que está en `main`.
+
+---
+
+## [Sin publicar]
+
+Aún no hay cambios.
+
+## [2.1.0] · 2026-11-08 · Login con contraseña y avatares del profesor
+Commit `ca6b232`.
+
+### Agregado
+- La página **Avatares** se conecta al contador de buena conducta. Muestra los puntos, el avance al siguiente nivel, el historial de puntos y los niveles bloqueados o desbloqueados, con el botón **"Usar como foto"**.
+- El avatar elegido sustituye las iniciales en el perfil (barra lateral y superior).
+
+### Cambiado
+- **Profesor y coordinación ahora entran con usuario y contraseña.** Ya no se entra solo con el nombre.
+- El login revisa que la cuenta corresponda al rol elegido.
+
+### Para actualizar
+- Cada profesor y coordinador necesita su cuenta: `npm run usuario:crear -- <usuario> <rol> "<Nombre>" <contraseña>`.
+
+## [2.0.0] · 2026-11-08 · Nivel 2 (backend)
+Commit `715133b`. Solo backend: el front todavía no tiene las pantallas.
+
+### Agregado
+- **Rol alumno.** Los profesores dan de alta a sus alumnos en sus grupos y los organizan en equipos de trabajo (crear, renombrar, borrar, añadir y quitar alumnos).
+- **Solicitud de laboratorio:**
+  - Con 7 días de anticipación, de lunes a viernes de 7:00 a 20:00 y sin empalmes.
+  - Materiales por equipo y número de equipos.
+  - Se acepta el reglamento antes de enviarla.
+  - Doble autorización: primero el administrador, después el laboratorista.
+- **Vales de material** por equipo de alumnos, con 3 días de anticipación:
+  - La entrega descuenta el inventario.
+  - El vale queda pendiente de devolución hasta que se recibe, y entonces se marca si hubo incidente.
+- **Bitácora de prácticas** con anotaciones, incidente y fotos (JPG, PNG o WEBP).
+- **Buena conducta:** +1 o −1 al profesor (bitácora) y a los alumnos (devolución del vale). Hay 5 avatares desbloqueables.
+- **Renta de batas:**
+  - Flujo: solicitud → aceptada o rechazada → en renta → concluida.
+  - Cada renta guarda sus fechas.
+- **Semestre:**
+  - Al iniciarlo se guarda el inventario (`inventario_inicio`) y empieza la cuenta regresiva.
+  - Al terminar se guarda `inventario_fin` y llega un aviso de limpieza y mantenimiento a administración y laboratorio.
+- **Reportes del administrador:**
+  - Batas por mes o semestre, inventario actual, entradas y salidas del semestre, y comparación inicio vs. fin.
+  - Todos tienen versión imprimible para guardar como PDF.
+- Notificaciones por usuario, lista de manuales (sin archivo todavía) y cambio de contraseña.
+- El administrador puede usar todas las funciones del laboratorista.
+- Bitácoras matutina y vespertina y reglamento en `docs/`.
+
+### Para actualizar
+- Ejecutar `docs/nivel2.sql` después de `usuarios.sql` (se puede repetir sin perder datos).
+- Ejecutar `npm install` en `back/` (dependencia nueva: `multer`).
+
+## [1.1.0] · 2026-11-08 · Tema claro y avatares (diseño)
+Merge `8e75a8b` de la rama `frontend/tema-claro` (Alan Gaxiola).
+
+### Agregado
+- Versión clara del diseño y botón para cambiar entre colores oscuros y claros (se recuerda la elección).
+- Vista general con el logo UAdeO y «Ciencias Biomédicas».
+- Sección **Avatares** con los cinco niveles de clasificación (Aprendiz → Director de laboratorio).
+
+## [1.0.0] · 2026-11-07 · Nivel 1 (control de inventario)
+Commit `5f4c69a` «prototipo 1».
+
+### Agregado
+- API en Node.js + Express sobre MySQL/MariaDB (`docs/base de datos.sql`, `docs/usuarios.sql`).
+- Inicio de sesión del laboratorista con contraseña cifrada (scrypt), token firmado y bloqueo tras 5 intentos.
+- Inventario de materiales y equipos con estado y alertas (stock bajo, caducidad, mantenimiento).
+- Alta, edición y baja de artículos, con código y QR automáticos.
+- Entradas y salidas por **QR** (cámara, lector USB o código escrito), bitácora e historial.
+- Etiquetas QR imprimibles.
+- Front con el diseño UAdeO «Materia viva» y animaciones.
+
+## [0.1.0] · 2026-11-06 · Inicio del proyecto
+Commit `da307a5`. Repositorio creado.
