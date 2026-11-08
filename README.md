@@ -3,7 +3,7 @@
 Página web para gestionar el uso de laboratorios, materiales y equipos.
 Equipo de desarrollo para Hackatón 2026 LincesCode.
 
-**Versión actual: 2.2.0** · historial de cambios en [CHANGELOG.md](CHANGELOG.md).
+**Versión actual: 2.3.0** · historial de cambios en [CHANGELOG.md](CHANGELOG.md).
 
 ## Estado: Nivel 1 (control de inventario)
 

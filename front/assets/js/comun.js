@@ -34,24 +34,33 @@ const NAV_ICONOS = {
 // Menú por rol: cada quien solo ve (y solo puede abrir) sus módulos
 const TODOS = ['profesor', 'administrador', 'laboratorio', 'alumno'];
 const LAB = ['laboratorio', 'administrador'];
+// Categorías del menú (desplegables). Si a un rol solo le toca una opción de la categoría, se muestra suelta.
+const GRUPOS = {
+  inventario: { texto: 'Inventario y almacén', icono: 'caja' },
+  practicas: { texto: 'Prácticas', icono: 'matraz' },
+  alumnos: { texto: (r) => (r === 'alumno' ? 'Mi grupo' : 'Alumnos'), icono: 'grupos' },
+  admin: { texto: 'Administración', icono: 'escuela' },
+};
 const MENU = [
-  { href: 'index.html', texto: 'Vista general', icono: 'inicio', roles: ['profesor', 'administrador', 'laboratorio'] },
-  { href: 'inventario.html', texto: 'Inventario', icono: 'caja', roles: ['profesor', 'administrador', 'laboratorio'] },
-  { href: 'movimientos.html', texto: 'Entradas y salidas', icono: 'flechas', roles: LAB },
-  { href: 'etiquetas.html', texto: 'Etiquetas QR', icono: 'qr', roles: LAB },
-  { href: 'alertas.html', texto: 'Alertas', icono: 'alerta', roles: LAB, contador: true },
-  { href: 'practicas.html', texto: (r) => ({ profesor: 'Mis prácticas', alumno: 'Prácticas de mi grupo' }[r] || 'Solicitudes y prácticas'), icono: 'matraz', roles: TODOS },
-  { href: 'nueva-practica.html', texto: 'Solicitar laboratorio', icono: 'mas', roles: ['profesor'] },
-  { href: 'calendario.html', texto: 'Calendario', icono: 'calendario', roles: ['profesor', 'administrador', 'laboratorio'] },
-  { href: 'vales.html', texto: 'Vales de material', icono: 'vale', roles: LAB },
-  { href: 'batas.html', texto: (r) => (r === 'alumno' ? 'Renta de bata' : 'Renta de batas'), icono: 'bata', roles: ['alumno', ...LAB] },
-  { href: 'grupos.html', texto: (r) => (r === 'profesor' ? 'Mis grupos y equipos' : 'Grupos y equipos'), icono: 'grupos', roles: ['profesor', 'administrador'] },
-  { href: 'mi-equipo.html', texto: 'Mi equipo', icono: 'equipo', roles: ['alumno'] },
-  { href: 'avatares.html', texto: 'Buena conducta', icono: 'medalla', roles: ['profesor', 'alumno'] },
-  { href: 'semestre.html', texto: 'Resúmenes y mantenimiento', icono: 'reloj', roles: LAB },
-  { href: 'escuela.html', texto: 'Usuarios y catálogos', icono: 'escuela', roles: ['administrador'] },
+  { href: 'index.html', texto: 'Inicio', icono: 'inicio', roles: ['profesor', 'administrador', 'laboratorio'] },
+  { href: 'inventario.html', grupo: 'inventario', texto: 'Inventario', icono: 'caja', roles: ['profesor', 'administrador', 'laboratorio'] },
+  { href: 'movimientos.html', grupo: 'inventario', texto: 'Entradas y salidas', icono: 'flechas', roles: LAB },
+  { href: 'etiquetas.html', grupo: 'inventario', texto: 'Etiquetas QR', icono: 'qr', roles: LAB },
+  { href: 'alertas.html', grupo: 'inventario', texto: 'Alertas', icono: 'alerta', roles: LAB, contador: true },
+  { href: 'practicas.html', grupo: 'practicas', texto: (r) => ({ profesor: 'Mis prácticas', alumno: 'Prácticas de mi grupo' }[r] || 'Solicitudes y prácticas'), icono: 'matraz', roles: TODOS },
+  { href: 'nueva-practica.html', grupo: 'practicas', texto: 'Solicitar laboratorio', icono: 'mas', roles: ['profesor'] },
+  { href: 'calendario.html', grupo: 'practicas', texto: 'Calendario', icono: 'calendario', roles: ['profesor', 'administrador', 'laboratorio'] },
+  { href: 'vales.html', grupo: 'practicas', texto: 'Vales de material', icono: 'vale', roles: LAB },
+  { href: 'grupos.html', grupo: 'alumnos', texto: (r) => (r === 'profesor' ? 'Mis grupos y equipos' : 'Grupos y equipos'), icono: 'grupos', roles: ['profesor', 'administrador'] },
+  { href: 'mi-equipo.html', grupo: 'alumnos', texto: 'Mi equipo', icono: 'equipo', roles: ['alumno'] },
+  { href: 'batas.html', grupo: 'alumnos', texto: (r) => (r === 'alumno' ? 'Renta de bata' : 'Renta de batas'), icono: 'bata', roles: ['alumno', ...LAB] },
+  { href: 'avatares.html', grupo: 'alumnos', texto: 'Buena conducta', icono: 'medalla', roles: ['profesor', 'alumno'] },
+  { href: 'laboratoristas.html', grupo: 'admin', texto: 'Laboratoristas', icono: 'bata', roles: ['administrador'] },
+  { href: 'escuela.html', grupo: 'admin', texto: 'Usuarios y catálogos', icono: 'escuela', roles: ['administrador'] },
+  { href: 'semestre.html', grupo: 'admin', texto: 'Resúmenes y mantenimiento', icono: 'reloj', roles: LAB },
   { href: 'manuales.html', texto: 'Manuales', icono: 'libro', roles: TODOS },
 ];
+const textoDe = (x) => (typeof x.texto === 'function' ? x.texto(rol) : x.texto);
 const ACCESO = Object.fromEntries(MENU.map((m) => [m.href, m.roles]));
 ACCESO['avisos.html'] = TODOS;
 ACCESO['roles.html'] = TODOS;
@@ -74,11 +83,192 @@ const TIENE_CONDUCTA = ['profesor', 'alumno'];
 const PUNTOS_AVATAR = [0, 5, 10, 20, 35];
 const nivelPorPuntos = (p) => PUNTOS_AVATAR.filter((min) => p >= min).length || 1;
 
+// Coordinación tiene un avatar exclusivo y fijo (matraz con corona y fondo de carnaval); no se cambia
+const AVATAR_COORDINACION = 'assets/avatares/coordinacion.svg';
+const srcAvatar = (nivel) => (rol === 'administrador' ? AVATAR_COORDINACION : `assets/avatares/nivel-${Number(nivel) || 1}.svg`);
+
 // Cambia las iniciales del perfil (barra lateral y superior) por la imagen del avatar
 function ponerAvatar(nivel) {
   document.querySelectorAll('.sidebar .profile .avatar, .topbar .avatar').forEach((el) => {
     el.classList.add('con-imagen');
-    el.innerHTML = `<img src="assets/avatares/nivel-${Number(nivel)}.svg" alt="">`;
+    el.classList.toggle('avatar-fijo', rol === 'administrador');
+    el.innerHTML = `<img src="${srcAvatar(nivel)}" alt="">`;
+  });
+}
+
+// ---------- Tarjeta de perfil del avatar ----------
+// Coordinación: se abre al pasar el mouse (escritorio). En celular, todos los roles la abren al tocar su
+// avatar, y ahí está "Cerrar sesión" (la parte baja del menú lateral no se ve en pantallas chicas).
+const esMovil = () => matchMedia('(max-width: 1000px), (hover: none)').matches;
+
+function iniciarTarjetaPerfil() {
+  const esAdmin = rol === 'administrador';
+  const arriba = document.querySelector('.topbar .avatar');
+  const objetivos = [arriba, esAdmin ? document.querySelector('.sidebar .profile') : null].filter(Boolean);
+  if (!objetivos.length) return;
+  const pop = document.createElement('div');
+  pop.className = 'perfil-pop';
+  pop.id = 'perfil-pop';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', `Perfil de ${sesion.nombre}`);
+  pop.hidden = true;
+  document.body.appendChild(pop);
+  objetivos.forEach((el) => { el.setAttribute('aria-haspopup', 'dialog'); el.setAttribute('aria-controls', 'perfil-pop'); });
+
+  const foto = () => (esAdmin
+    ? `<img class="perfil-pop-avatar" src="${AVATAR_COORDINACION}" alt="Avatar de Coordinación: matraz con corona">`
+    : TIENE_CONDUCTA.includes(rol)
+      ? `<img class="perfil-pop-avatar medalla" src="${srcAvatar(sesion.avatar || 1)}" alt="Tu avatar">`
+      : `<span class="avatar perfil-pop-avatar">${esc(iniciales(sesion.nombre))}</span>`);
+  const pie = `<div class="perfil-pop-pie">
+      <a class="text-link" href="${TIENE_CONDUCTA.includes(rol) ? 'avatares.html' : 'roles.html'}">${TIENE_CONDUCTA.includes(rol) ? 'Mi buena conducta ↗' : 'Roles y alcance ↗'}</a>
+      <button type="button" class="button perfil-pop-salir">${ICONOS.salir} Cerrar sesión</button></div>`;
+
+  let cargado = false;
+  async function llenar() {
+    const cabeza = `<div class="perfil-pop-cabeza">${foto()}
+        <div><strong>${esc(sesion.nombre)}</strong><span class="badge violet">${esc(et(rol))}</span><small><code>${esc(sesion.usuario || '')}</code></small></div>
+      </div>`;
+    pop.innerHTML = `${cabeza}<p class="muted perfil-pop-cargando">Cargando…</p>${pie}`;
+    try {
+      const yo = await api('/auth/yo');
+      const fechas = `<dl class="perfil-pop-datos">
+          <div><dt>Sesión iniciada</dt><dd>${yo.ultimo_acceso ? fechaCorta(yo.ultimo_acceso, true) : '—'}</dd></div>
+          <div><dt>Cuenta desde</dt><dd>${fechaCorta(yo.creado)}</dd></div>
+        </dl>`;
+      let extra = '';
+      if (esAdmin) {
+        const [pend, usuarios] = await Promise.all([api('/practicas?pendientes=1'), api('/escolar/usuarios')]);
+        const alumnos = usuarios.filter((u) => u.rol === 'alumno' && u.activo).length;
+        const personal = usuarios.filter((u) => u.rol !== 'alumno' && u.activo).length;
+        extra = `<ul class="perfil-pop-cifras">
+            <li><a href="practicas.html"><b>${pend.length}</b>Por autorizar</a></li>
+            <li><a href="escuela.html"><b>${alumnos}</b>Alumnos</a></li>
+            <li><a href="laboratoristas.html"><b>${personal}</b>Personal</a></li>
+          </ul>
+          <p class="perfil-pop-nota">${NAV_ICONOS.medalla} Avatar exclusivo de Coordinación</p>`;
+      } else if (TIENE_CONDUCTA.includes(rol)) {
+        extra = `<ul class="perfil-pop-cifras dos">
+            <li><a href="avatares.html"><b>${yo.puntos_conducta}</b>Puntos de conducta</a></li>
+            <li><a href="${rol === 'alumno' ? 'mi-equipo.html' : 'grupos.html'}"><b>${esc(rol === 'alumno' ? (yo.equipo_trabajo || '—') : 'Ver')}</b>${rol === 'alumno' ? esc(yo.grupo || 'Mi equipo') : 'Mis grupos'}</a></li>
+          </ul>`;
+      }
+      pop.innerHTML = `${cabeza}${fechas}${extra}${pie}`;
+      cargado = true;
+    } catch (e) {
+      const c = pop.querySelector('.perfil-pop-cargando');
+      if (c) c.textContent = 'No se pudo cargar el perfil.';
+    }
+  }
+  pop.addEventListener('click', (e) => { if (e.target.closest('.perfil-pop-salir')) Sesion.cerrar(); });
+
+  let ocultarT = null;
+  let actual = null;
+  function colocar(el) {
+    const r = el.getBoundingClientRect();
+    const ancho = pop.offsetWidth;
+    const alto = pop.offsetHeight;
+    const margen = 12;
+    // Debajo del avatar de arriba; a la derecha del perfil de la barra lateral
+    let top; let left;
+    if (el.closest('.topbar')) {
+      top = r.bottom + 10;
+      left = r.right - ancho;
+    } else {
+      left = r.right + 12;
+      top = r.bottom - alto;
+      if (left + ancho > innerWidth - margen) { left = r.left; top = r.top - alto - 10; }
+    }
+    pop.style.left = `${Math.max(margen, Math.min(left, innerWidth - ancho - margen))}px`;
+    pop.style.top = `${Math.max(margen, Math.min(top, innerHeight - alto - margen))}px`;
+  }
+  function mostrar(el) {
+    clearTimeout(ocultarT);
+    actual = el;
+    if (!cargado) llenar().then(() => { if (!pop.hidden) colocar(actual); });
+    pop.hidden = false;
+    colocar(el);
+    requestAnimationFrame(() => pop.classList.add('visible'));
+  }
+  function ocultar(inmediato = false) {
+    clearTimeout(ocultarT);
+    ocultarT = setTimeout(() => {
+      pop.classList.remove('visible');
+      setTimeout(() => { if (!pop.classList.contains('visible')) pop.hidden = true; }, sinMovimiento() ? 0 : 180);
+    }, inmediato ? 0 : 160);
+  }
+  // Escritorio: coordinación con el mouse o el teclado
+  if (esAdmin) {
+    objetivos.forEach((el) => {
+      el.addEventListener('mouseenter', () => { if (!esMovil()) mostrar(el); });
+      el.addEventListener('mouseleave', () => { if (!esMovil()) ocultar(); });
+      el.addEventListener('focus', () => { if (!esMovil()) mostrar(el); });
+      el.addEventListener('blur', (e) => { if (!esMovil() && !pop.contains(e.relatedTarget)) ocultar(); });
+    });
+    pop.addEventListener('mouseenter', () => clearTimeout(ocultarT));
+    pop.addEventListener('mouseleave', () => { if (!esMovil()) ocultar(); });
+  }
+  // Celular: tocar el avatar de arriba abre o cierra la tarjeta (en lugar de cambiar de página)
+  arriba?.addEventListener('click', (e) => {
+    if (!esMovil()) return;
+    e.preventDefault();
+    if (pop.hidden || !pop.classList.contains('visible')) mostrar(arriba); else ocultar(true);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop.hidden && !pop.contains(e.target) && !objetivos.some((o) => o.contains(e.target))) ocultar(true);
+  });
+  pop.addEventListener('focusout', (e) => { if (!esMovil() && !pop.contains(e.relatedTarget) && !objetivos.includes(e.relatedTarget)) ocultar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { ocultar(true); actual?.focus(); } });
+  addEventListener('scroll', () => { if (!pop.hidden && actual) colocar(actual); }, { passive: true });
+  addEventListener('resize', () => { if (!pop.hidden && actual) colocar(actual); });
+}
+
+// ---------- Menú lateral por categorías desplegables ----------
+const FLECHA = '<svg class="nav-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function leerAbiertos() { try { return JSON.parse(localStorage.getItem('menu-abierto') || '{}'); } catch (_) { return {}; } }
+function guardarAbiertos(v) { try { localStorage.setItem('menu-abierto', JSON.stringify(v)); } catch (_) {} }
+
+function pintarMenu(nav) {
+  const enlace = (m) => `<a href="${m.href}"${m.href === pagina ? ' aria-current="page"' : ''}>${NAV_ICONOS[m.icono]}<span>${esc(textoDe(m))}</span>${m.contador ? '<span class="nav-count" hidden>00</span>' : ''}</a>`;
+  const mios = MENU.filter((m) => m.roles.includes(rol));
+  const abiertos = leerAbiertos();
+  const hecho = new Set();
+  const partes = [];
+  for (const m of mios) {
+    if (!m.grupo) { partes.push(enlace(m)); continue; }
+    if (hecho.has(m.grupo)) continue;
+    hecho.add(m.grupo);
+    const items = mios.filter((x) => x.grupo === m.grupo);
+    if (items.length === 1) { partes.push(enlace(items[0])); continue; }
+    const g = GRUPOS[m.grupo];
+    const actual = items.some((x) => x.href === pagina);
+    const abierto = actual || abiertos[m.grupo] === true;
+    const contador = items.some((x) => x.contador);
+    partes.push(`<div class="nav-grupo${actual ? ' contiene-actual' : ''}" data-grupo="${m.grupo}" data-abierto="${abierto}">
+      <button type="button" class="nav-grupo-boton" aria-expanded="${abierto}" aria-controls="menu-${m.grupo}">${NAV_ICONOS[g.icono]}<span>${esc(textoDe(g))}</span>${contador ? '<span class="nav-count" hidden>00</span>' : ''}${FLECHA}</button>
+      <div class="nav-grupo-items" id="menu-${m.grupo}"><div>${items.map(enlace).join('')}</div></div>
+    </div>`);
+  }
+  nav.innerHTML = partes.join('');
+  // Los enlaces de una categoría cerrada no reciben el foco del teclado
+  const plano = matchMedia('(max-width: 1000px)'); // en celular el menú es una tira sin categorías
+  const sincronizar = (grupo) => {
+    const abierto = grupo.dataset.abierto === 'true' || plano.matches;
+    grupo.querySelectorAll('.nav-grupo-items a').forEach((a) => { if (abierto) a.removeAttribute('tabindex'); else a.tabIndex = -1; });
+  };
+  nav.querySelectorAll('.nav-grupo').forEach(sincronizar);
+  plano.addEventListener('change', () => nav.querySelectorAll('.nav-grupo').forEach(sincronizar));
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('.nav-grupo-boton');
+    if (!b) return;
+    const grupo = b.parentElement;
+    const abrir = grupo.dataset.abierto !== 'true';
+    grupo.dataset.abierto = String(abrir);
+    b.setAttribute('aria-expanded', String(abrir));
+    sincronizar(grupo);
+    const v = leerAbiertos();
+    v[grupo.dataset.grupo] = abrir;
+    guardarAbiertos(v);
   });
 }
 
@@ -90,12 +280,7 @@ function iniciales(nombre) {
 document.addEventListener('DOMContentLoaded', () => {
   // Menú lateral generado según el rol
   const nav = document.querySelector('.sidebar nav');
-  if (nav) {
-    nav.innerHTML = MENU.filter((m) => m.roles.includes(rol)).map((m) => {
-      const texto = typeof m.texto === 'function' ? m.texto(rol) : m.texto;
-      return `<a href="${m.href}"${m.href === pagina ? ' aria-current="page"' : ''}>${NAV_ICONOS[m.icono]}<span>${esc(texto)}</span>${m.contador ? '<span class="nav-count" hidden>00</span>' : ''}</a>`;
-    }).join('');
-  }
+  if (nav) pintarMenu(nav);
   document.querySelectorAll('.sidebar a.brand').forEach((a) => { a.href = inicio; });
   // Abajo del menú solo queda "Roles y alcance"
   const abajo = document.querySelector('.sidebar-bottom');
@@ -140,6 +325,10 @@ document.addEventListener('DOMContentLoaded', () => {
     avatar.setAttribute('aria-label', `${sesion.nombre} · ${et(rol)}`);
     if (avatar.tagName === 'A') avatar.href = TIENE_CONDUCTA.includes(rol) ? 'avatares.html' : 'roles.html';
   }
+
+  // Coordinación: avatar fijo. Tarjeta de perfil: coordinación con el mouse; todos al tocar el avatar en celular
+  if (rol === 'administrador') ponerAvatar();
+  iniciarTarjetaPerfil();
 
   // Profesores y alumnos usan como foto de perfil el avatar que desbloquearon
   if (TIENE_CONDUCTA.includes(rol)) {

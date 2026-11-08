@@ -23,7 +23,7 @@ git checkout v1.0.0
 2. Cambia `"version"` en `back/package.json` (la API la muestra en `/api/health`).
 3. Haz commit, crea la etiqueta y súbela:
    ```bash
-   git tag -a v2.3.0 -m "v2.3.0: descripción corta"
+   git tag -a v2.4.0 -m "v2.4.0: descripción corta"
    git push origin main --tags
    ```
 
@@ -34,6 +34,31 @@ Las ramas de trabajo (como `frontend/tema-claro`) se fusionan en `main`. Solo se
 ## [Sin publicar]
 
 Aún no hay cambios.
+
+## [2.3.0] · 2026-11-08 · Menú por categorías, laboratoristas, avatar de coordinación y avatar en celular
+
+### Agregado
+- **Avatar exclusivo de Coordinación** (`assets/avatares/coordinacion.svg`): un matraz con burbujas y una corona dorada sobre un fondo de carnaval animado, con serpentinas y confeti. Es fijo y no se puede cambiar.
+- **Tarjeta de perfil de Coordinación:** al pasar el mouse o poner el foco en el avatar (arriba o en la barra lateral) se abre una ventana pequeña. Muestra el avatar en grande, el nombre, el usuario, el inicio de sesión, la fecha de la cuenta y las cifras de solicitudes por autorizar, alumnos y personal, que llevan a su sección. Se cierra al salir con el mouse o con Esc.
+- `/api/auth/yo` devuelve también `ultimo_acceso` y `creado`.
+- **Laboratoristas** (coordinación, en Administración):
+  - Alta con contraseña temporal opcional, edición del nombre, restablecer contraseña y activar o desactivar.
+  - Actividad de cada uno: movimientos, prácticas confirmadas, vales, batas y bitácoras.
+  - Rutas nuevas: `GET /api/escolar/laboratoristas` y `POST /api/escolar/usuarios/:id/password`. `PATCH /api/escolar/usuarios/:id` ahora también cambia el nombre.
+
+### Cambiado
+- **Menú por categorías desplegables:** Inventario y almacén, Prácticas, Alumnos (o Mi grupo) y Administración.
+  - La categoría de la página actual se abre sola y se recuerda cuáles abriste.
+  - Si a un rol solo le toca una opción, aparece suelta.
+  - En celular el menú es una tira sin categorías.
+- "Vista general" ahora se llama **Inicio**, y el encabezado de todas las páginas, incluido el login, dice **Ciencias Biomédicas**.
+- En Inicio se quitó el título «En el radar»; el panel ahora se llama **Lo que importa ahora**.
+- **Avatar visible en celular y tableta:** el diseño lo ocultaba en pantallas de 1000 px o menos.
+  - Ahora aparece en la barra superior y, al tocarlo, abre una tarjeta de perfil para todos los roles.
+  - La tarjeta tiene datos, puntos o equipo según el rol, y **Cerrar sesión**, que antes no existía en celular.
+  - En escritorio todo sigue igual.
+  - En celular se oculta la etiqueta "Datos en vivo" para dejar espacio.
+- **Inicio de sesión solo con usuario y contraseña:** se quitaron los botones de rol y cada quien entra a su espacio según su cuenta.
 
 ## [2.2.0] · 2026-11-08 · Pantallas del Nivel 2 por rol, carga de alumnos desde Excel y semestre
 

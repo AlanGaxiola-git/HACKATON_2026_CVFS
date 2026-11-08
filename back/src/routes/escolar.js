@@ -111,13 +111,50 @@ router.post('/usuarios', soloAdmin, async (req, res) => {
   res.status(201).json({ data: { id: r.insertId, usuario, nombre, rol: rol.toLowerCase() } });
 });
 
+// Cambiar nombre y/o activar o desactivar una cuenta
 router.patch('/usuarios/:id', soloAdmin, async (req, res) => {
   const id = idParam(req.params.id);
-  if (id === req.usuario.id) throw new HttpError(409, 'No puedes desactivar tu propia cuenta');
-  const activo = req.body?.activo ? 1 : 0;
-  const [r] = await db.query('UPDATE usuarios SET activo = ? WHERE id = ?', [activo, id]);
+  const b = req.body || {};
+  const cambios = [];
+  const params = [];
+  if (b.nombre !== undefined) { cambios.push('nombre = ?'); params.push(textoRequerido(b.nombre, 100, 'El nombre')); }
+  if (b.activo !== undefined) {
+    if (id === req.usuario.id) throw new HttpError(409, 'No puedes desactivar tu propia cuenta');
+    cambios.push('activo = ?'); params.push(b.activo ? 1 : 0);
+  }
+  if (!cambios.length) throw new HttpError(400, 'No hay cambios');
+  const [r] = await db.query(`UPDATE usuarios SET ${cambios.join(', ')} WHERE id = ?`, [...params, id]);
   if (!r.affectedRows) throw new HttpError(404, 'El usuario no existe');
-  res.json({ data: { id, activo } });
+  const [[u]] = await db.query('SELECT id, usuario, nombre, LOWER(rol) AS rol, activo FROM usuarios WHERE id = ?', [id]);
+  res.json({ data: u });
+});
+
+// Restablecer contraseña (sin contraseña nueva se genera una temporal que se muestra una sola vez)
+router.post('/usuarios/:id/password', soloAdmin, async (req, res) => {
+  const id = idParam(req.params.id);
+  if (id === req.usuario.id) throw new HttpError(409, 'Para tu propia cuenta usa "Cambiar contraseña"');
+  let password = String(req.body?.password || '').trim();
+  const generada = !password;
+  if (generada) password = 'Tmp-' + crypto.randomBytes(6).toString('base64url');
+  if (password.length < 8) throw new HttpError(400, 'La contraseña debe tener al menos 8 caracteres');
+  const [r] = await db.query("UPDATE usuarios SET password_hash = ? WHERE id = ? AND rol <> 'ADMINISTRADOR'", [cifrarPassword(password), id]);
+  if (!r.affectedRows) throw new HttpError(404, 'El usuario no existe o es de coordinación');
+  res.json({ data: { id, password_temporal: generada ? password : undefined } });
+});
+
+// Laboratoristas con su actividad (lo que han atendido en el sistema)
+router.get('/laboratoristas', soloAdmin, async (_req, res) => {
+  const [rows] = await db.query(
+    `SELECT u.id, u.usuario, u.nombre, u.activo, u.ultimo_acceso, u.creado,
+            (SELECT COUNT(*) FROM movimientos_materiales m WHERE m.responsable = u.nombre)
+              + (SELECT COUNT(*) FROM movimientos_equipos e WHERE e.responsable = u.nombre) AS movimientos,
+            (SELECT COUNT(*) FROM solicitudes_lab s WHERE s.lab_id = u.id) AS practicas,
+            (SELECT COUNT(*) FROM vales_material v WHERE v.atendio_id = u.id OR v.recibio_id = u.id) AS vales,
+            (SELECT COUNT(*) FROM rentas_batas b WHERE b.respondio_id = u.id OR b.recibio_id = u.id) AS batas,
+            (SELECT COUNT(*) FROM practica_bitacora pb WHERE pb.registrado_por = u.id) AS bitacoras
+       FROM usuarios u WHERE u.rol = 'LABORATORIO' ORDER BY u.activo DESC, u.nombre`,
+  );
+  res.json({ data: rows });
 });
 
 // ---------- Alumnos (alta solo por coordinación; el profesor los consulta y arma equipos) ----------

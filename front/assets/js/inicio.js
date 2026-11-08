@@ -1,4 +1,4 @@
-// Vista general: indicadores, últimos movimientos, alertas y vista previa del inventario
+// Inicio: indicadores, últimos movimientos, alertas y vista previa del inventario
 function itemBitacora(m) {
   const entrada = m.tipo === 'ENTRADA';
   const color = entrada ? 'mint' : 'orange';

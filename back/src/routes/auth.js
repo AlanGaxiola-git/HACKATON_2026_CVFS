@@ -42,7 +42,7 @@ router.post('/login', async (req, res) => {
 // Perfil: datos de la sesión, conducta, avatar y (si es alumno) grupo y equipo
 router.get('/yo', requiereSesion, async (req, res) => {
   const [[u]] = await db.query(
-    `SELECT u.id, u.usuario, u.nombre, LOWER(u.rol) AS rol, u.puntos_conducta, u.avatar,
+    `SELECT u.id, u.usuario, u.nombre, LOWER(u.rol) AS rol, u.puntos_conducta, u.avatar, u.ultimo_acceso, u.creado,
             a.matricula, a.grupo_id, g.nombre AS grupo, a.equipo_trabajo_id, et.nombre AS equipo_trabajo
        FROM usuarios u
        LEFT JOIN alumnos a ON a.usuario_id = u.id

@@ -16,24 +16,12 @@
       <span class="university-logo"><img src="assets/brand/uadeo.png" alt="UAdeO — Universidad Autónoma de Occidente" width="233" height="274"></span>
       <span>LABORATORIO<small>BIOMÉDICO / GESTIÓN INTEGRAL</small></span>
     </div>
-    <p class="eyebrow">ESPACIO DE TRABAJO</p>
+    <p class="eyebrow">CIENCIAS BIOMÉDICAS</p>
     <h1>Iniciar sesión</h1>
     <p class="muted" style="margin:8px 0 24px">Cada recurso en su lugar. Cada decisión, con información.</p>
 
     <form id="form-login" autocomplete="on" novalidate>
-      <fieldset class="roles">
-        <legend>¿Cómo vas a entrar?</legend>
-        <label class="rol"><input type="radio" name="rol" value="laboratorio" checked>
-          <span class="rol-box"><strong>Laboratorio</strong><small>Inventario, entradas y salidas con QR</small></span></label>
-        <label class="rol"><input type="radio" name="rol" value="profesor">
-          <span class="rol-box"><strong>Profesor</strong><small>Solicita el laboratorio, grupos y equipos</small></span></label>
-        <label class="rol"><input type="radio" name="rol" value="administrador">
-          <span class="rol-box"><strong>Coordinación</strong><small>Autoriza prácticas, reportes y usuarios</small></span></label>
-        <label class="rol"><input type="radio" name="rol" value="alumno">
-          <span class="rol-box"><strong>Alumno</strong><small>Batas, material de tu equipo y prácticas</small></span></label>
-      </fieldset>
-
-      <label class="campo">Usuario<input id="usuario" name="usuario" type="text" maxlength="40" autocomplete="username" autocapitalize="none"></label>
+      <label class="campo">Usuario<input id="usuario" name="usuario" type="text" maxlength="40" autocomplete="username" autocapitalize="none" placeholder="Tu usuario o matrícula"></label>
       <label class="campo">Contraseña<input id="password" name="password" type="password" autocomplete="current-password"></label>
 
       <p id="error" class="form-error" role="alert" hidden></p>
@@ -49,7 +37,6 @@
 
     const $form = document.getElementById('form-login');
     const $error = document.getElementById('error');
-    $form.addEventListener('change', (e) => { if (e.target.name === 'rol') $error.hidden = true; });
 
     // Todos los roles entran con usuario y contraseña
     $form.addEventListener('submit', async (e) => {
@@ -63,8 +50,7 @@
       btn.disabled = true;
       try {
         const r = await api('/auth/login', { method: 'POST', body: { usuario, password } });
-        const elegido = $form.rol.value;
-        if (r.usuario.rol !== elegido) throw new Error(`Esta cuenta es de ${et(r.usuario.rol).toLowerCase()}, no de ${et(elegido).toLowerCase()}. Elige el rol correcto.`);
+        // El rol sale de la cuenta: cada quien entra directo a su espacio
         Sesion.guardar({ rol: r.usuario.rol, nombre: r.usuario.nombre, usuario: r.usuario.usuario, token: r.token });
         location.href = r.usuario.rol === 'alumno' ? 'practicas.html' : 'index.html';
       } catch (err) {
